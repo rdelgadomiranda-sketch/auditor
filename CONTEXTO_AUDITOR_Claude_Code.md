@@ -502,6 +502,40 @@ Por eso el restraint (`FL_EXCLUDED_RESTRAINT`) y el response blocking (`RESPONSE
 
 ---
 
+### 1.18 Andamio de las secciones que faltan (`buildMissingSectionBlocks`) — el giro de encuadre
+
+**El problema que resuelve no es técnico, es de adopción.** Rolando: *«no he logrado que las personas usen el auditor; si unos hacen las cosas mal y descuidadas y los otros se las aprueban, no tienen necesidad de usarlo»*. Hasta aquí el auditor le decía a la analista que lo había hecho mal, y nadie adopta por gusto una herramienta que la corrige. Esto le **ahorra trabajo**: redacta el andamio de las secciones que faltan, para pegar, y la calidad entra de lado.
+
+**Los datos eligieron el objetivo, no la intuición.** La candidata obvia eran los nueve elementos del 6.2.2 por meta. Pero al medir la capa determinista sobre los doce assessments reales (§1.17), `FL_GOAL_REQUIRED_ELEMENTS` salió en **0 de 12** —y además exigiría extraer las metas, que el canónico no hace—. Lo que falta de verdad es esto:
+
+| Sección | Docs | Qué hacía falta |
+|---|---|---|
+| `SEC_ASSENT` | **12/12** | Un párrafo |
+| `FL_ADMIN_REQUIRED_ELEMENTS` | **12/12** | Un checklist de datos |
+| `FL_CORE_VINELAND_FORM` | **12/12** | **Una frase** |
+| `ASSESSMENT_LIMITATIONS` | 9/12 | Un párrafo por instrumento |
+
+**La regla que lo gobierna, decisión de Rolando: andamio con huecos, nunca afirmar lo hecho.** El assent y las limitaciones describen **lo que se hizo**; redactarlos enteros invitaría a pegar la descripción de algo que no ocurrió, dentro de un documento clínico firmado. El generador escribe la estructura y el lenguaje técnico, y **todo lo que afirmaría un hecho va como hueco explícito**. Con huecos es imposible pegarlo sin rellenarlo, y canta si alguien lo deja a medias.
+
+El marcador es `[[ COMPLETAR: … ]]`, **en español dentro de un bloque en inglés, a propósito**: así no se confunde con prosa terminada y se ve si sobrevive a un pegado descuidado.
+
+**Sin IA.** Un andamio no necesita modelo, y eso es justo lo que importa para la adopción: funciona sin clave de API. Es el primer generador del proyecto que no depende de una llamada.
+
+**Lo que sí se personaliza, porque el documento lo dice:** la edad (vía `resolveAgeYears`) cambia la redacción del assent —por debajo de siete años el assent *se observa*, no se explica— y las limitaciones llevan **una entrada por instrumento realmente detectado** en el texto, nunca uno que el documento no menciona. Los elementos del 6.2.2 se recalculan desde `FL_ADMIN_ELEMENTS`, el mismo array que usa la regla, para que el andamio **no se desincronice de ella nunca**.
+
+**Dos cosas que el andamio NO decide**, y las dos por una razón escrita:
+
+- **El formulario del Vineland** va como hueco y no se propone ninguno: cuál satisface la 4.2.1 es la cuestión que el §10 dejó abierta. El bloque cita lo que la política nombra y deja que la analista declare lo que administró.
+- **`SEC_ASSESSMENT_DOMAINS` queda fuera** aunque falta en 10 de 12: el dominio de bienestar y calidad de vida no es prosa, implica haber administrado algo. Un andamio ahí invitaría a afirmar que se evaluó un dominio que no se evaluó.
+
+**Integrado en el flujo que ya existe**, con el patrón del panel de rediseño: botón «✍️ Redactar lo que falta», panel con aprobación y **copiado por bloque** —que es la acción que de verdad ahorra trabajo—, persistencia en `audit.scaffolds`, y lo aprobado entra a la **hoja de correcciones** con el aviso de completar cada hueco. El guard de la hoja cuenta los andamios, así que se genera aunque no haya ninguna corrección aprobada.
+
+**Medido sobre los doce documentos reales: 12 de 12 reciben andamio, 45 bloques, 245 huecos.** Unos veinte huecos por documento, trece de ellos los datos administrativos del 6.2.2 que hay que poner de todas formas. Dicho sin adornos: **no escribe el documento, convierte «redactar tres secciones desde cero» en «rellenar veinte campos etiquetados».** Eso es el ahorro.
+
+**Validación:** `andamio_browser.js`, **25 aserciones** sobre la función real — que solo redacta lo que el hallazgo pide y nada si está resuelto, que cada hecho es un hueco, que no inventa el cómo del assent ni instrumentos ausentes, la personalización por edad, la sincronía con `FL_ADMIN_ELEMENTS`, los tres `docType` donde no corre, y la corrida sobre los doce. Más `restr_browser.js`, `rb_browser.js` y `humo_browser.js` en verde.
+
+---
+
 ## 2. Arquitectura
 
 - **Un solo archivo HTML.** Todo el CSS en `<style>`, todo el JS en un único `<script>`.

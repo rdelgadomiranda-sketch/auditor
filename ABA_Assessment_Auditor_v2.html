@@ -380,12 +380,14 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
       <button class="btn btn-secondary btn-small" onclick="approveAllFixable()" id="approveAllBtn" title="Aprueba de una vez todas las correcciones automáticas pendientes (las que tienen texto de reemplazo concreto). Luego revíselas en Word con control de cambios, donde puede aceptar o rechazar cada una." style="border-color:#2E7D32;color:#2E7D32">✓ Aprobar todas las corregibles</button>
       <button class="btn btn-secondary btn-small" onclick="generateCorrectedDocx()" title="Genera el .docx original con todas las correcciones aprobadas como control de cambios de Word." style="border-color:#1565C0;color:#1565C0">📝 Generar documento corregido</button>
       <button class="btn btn-secondary btn-small" onclick="runCoherenceRedesign()" id="redesignBtn" title="Para las conductas con incoherencia funcional (función ↔ reemplazo ↔ intervención), propone el rediseño estructural: el reemplazo funcionalmente equivalente correcto, con definición operacional e intervenciones congruentes, listo para pegar en el plan." style="border-color:#6A1B9A;color:#6A1B9A">🔧 Rediseñar pares incoherentes</button>
+      <button class="btn btn-secondary btn-small" onclick="toggleMissingSections()" id="scaffoldBtn" title="Redacta el andamio de las secciones que faltan (assent, limitaciones de los instrumentos, formulario del Vineland, elementos administrativos del 6.2.2) para pegarlo en el assessment. Escribe la estructura y el lenguaje; lo que afirma un hecho queda como hueco marcado para que lo complete usted. No necesita clave de API.">✍️ Redactar lo que falta</button>
       <button class="btn btn-secondary btn-small" onclick="toggleWhatIf()" id="whatIfBtn" title="Antes de redactar: evalúe un reemplazo hipotético contra la función de la conducta. La IA indica si es funcionalmente equivalente y, si no, propone el correcto con su definición operacional e intervenciones congruentes." style="border-color:#00695C;color:#00695C">🔎 Verificar reemplazo (what-if)</button>
       <button class="btn btn-secondary btn-small" onclick="toggleAppealLetter()" id="appealBtn" title="Si el pagador ya denegó: redacta el borrador de la apelación a partir de este assessment. Elige la estrategia según el tipo de denegación (administrativa, de cobertura o clínica) y avisa primero si el propio documento tiene blockers abiertos por los que el pagador pueda denegar otra vez." style="border-color:#AD1457;color:#AD1457">🧾 Apelar una denegación</button>
       <button class="btn btn-secondary btn-small" onclick="toggleReassessDiff()" id="diffBtn" title="Compara la estructura clínica de este documento con la de un plan anterior del mismo cliente: conductas retiradas (posible dominio), conductas nuevas y persistentes, cambios de reemplazo/función, y cambios de CPT/horas/supervisión. Añade una lectura say-do con IA." style="border-color:#00838F;color:#00838F">🔀 Comparar con plan anterior</button>
       <label style="font-size:12px;color:#5C5752;display:flex;align-items:center;gap:5px;cursor:pointer" title="Resalta en amarillo las inserciones dentro del control de cambios de Word para que destaquen. Desactívelo para entregar un redline limpio sin marca amarilla."><input type="checkbox" id="chkHL1" checked onchange="setHLPref(this.checked)"> Resaltar inserciones en amarillo</label>
       <span style="font-size:11px;color:#5C5752;font-style:italic">Apruebe → genere → revise en Word aceptando o rechazando cada cambio.</span>
     </div>
+    <div id="scaffoldPanel" class="hidden" style="margin-bottom:1rem"></div>
     <div id="whatIfPanel" class="hidden" style="margin-bottom:1rem"></div>
     <div id="diffPanel" class="hidden" style="margin-bottom:1rem"></div>
     <div id="appealPanel" class="hidden" style="margin-bottom:1rem"></div>
@@ -9855,12 +9857,222 @@ async function generateExecutiveBrief(format){
   else triggerBlobDownload(new Blob([fullHTML],{type:'text/html'}),base+'.html');
 }
 
+/* ============================================================
+   v2.4 (2 dic 2026) — ANDAMIO DE LAS SECCIONES QUE FALTAN
+
+   El giro que pidio Rolando: hasta aqui el auditor le decia a la analista que
+   lo habia hecho mal, y nadie adopta por gusto una herramienta que la corrige.
+   Esto le AHORRA trabajo: redacta el andamio de las secciones que faltan, para
+   pegar, y la calidad entra de lado.
+
+   POR QUE ESTAS CUATRO Y NO LOS NUEVE ELEMENTOS DEL 6.2.2 POR META: se midio
+   la capa determinista sobre DOCE assessments reales suyos (§1.17). Las tres
+   primeras faltan en LOS DOCE y la cuarta en nueve; FL_GOAL_REQUIRED_ELEMENTS,
+   que era la candidata intuitiva, salio en 0 de 12 y ademas exigiria extraer
+   las metas, que el canonico no hace. Los datos eligieron el objetivo.
+
+   LA REGLA QUE LO GOBIERNA, decision de Rolando: ANDAMIO CON HUECOS, NUNCA
+   AFIRMAR LO HECHO. El generador escribe la estructura y el lenguaje tecnico;
+   todo lo que afirmaria un hecho va como hueco explicito. El assent describe lo
+   que SE HIZO, asi que redactarlo entero invitaria a pegar la descripcion de
+   algo que no ocurrio — dentro de un documento clinico firmado. Con huecos es
+   imposible pegarlo sin rellenarlo, y se nota si alguien lo deja a medias.
+
+   El marcador va en ESPANOL dentro de un bloque en ingles, a proposito: asi no
+   se puede confundir con prosa terminada y canta si sobrevive a un pegado
+   descuidado.
+
+   SIN IA. Un andamio no necesita modelo, y eso es justo lo que importa para la
+   adopcion: funciona sin clave de API. Ver §1.18 del contexto.
+
+   SE DEJO FUERA a proposito SEC_ASSESSMENT_DOMAINS (10 de 12): el dominio de
+   bienestar y calidad de vida no es prosa, implica haber administrado algo.
+   Un andamio ahi invitaria a afirmar que se evaluo un dominio que no se evaluo. */
+
+const SCAFFOLD_FILL='[[ COMPLETAR: ';
+function _hueco(q){ return SCAFFOLD_FILL+q+' ]]'; }
+function _cuentaHuecos(txt){ const m=String(txt).match(/\[\[ COMPLETAR:/g); return m?m.length:0; }
+
+/* Lo que cada instrumento ES. Hecho del instrumento, no afirmacion sobre lo que
+   hizo la analista, asi que puede ir redactado. El juicio clinico —que no
+   capturo en ESTE cliente, por que se eligio— va como hueco. */
+const SCAFFOLD_INSTRUMENTOS=[
+  {re:/\bVineland\b/i,                         nombre:'Vineland-3',  que:'is a norm-referenced measure of adaptive behavior obtained through caregiver report'},
+  {re:/Parenting\s+Relationship\s+Questionnaire|\bPRQ\b/i, nombre:'BASC-3 PRQ', que:'is a caregiver-report scale of the parent-child relationship, not of the child’s behavior in isolation'},
+  {re:/\bBASC-?\s?3\b/i,                       nombre:'BASC-3',      que:'is a broad-band caregiver- and teacher-report scale of behavioral and emotional functioning'},
+  {re:/\bABLLS(?:-R)?\b/i,                     nombre:'ABLLS-R',     que:'is a criterion-referenced assessment of language and learning skills, not norm-referenced'},
+  {re:/\bVB-?\s?MAPP\b/i,                      nombre:'VB-MAPP',     que:'is a criterion-referenced assessment of verbal behavior milestones, not norm-referenced'},
+  {re:/\bPEAK\b/,                              nombre:'PEAK',        que:'is a criterion-referenced assessment of verbal and relational repertoires'},
+  {re:/\bFAST\b/,                              nombre:'FAST',        que:'is an indirect screening tool for behavioral function, based on informant report'},
+  {re:/\bMAS\b/,                               nombre:'MAS',         que:'is an indirect rating scale for behavioral function, based on informant report'}
+];
+
+function buildMissingSectionBlocks(text,docType,findings){
+  const t=String(text==null?'':text);
+  const fs=Array.isArray(findings)?findings:[];
+  if(!t.trim())return[];
+  if(docType==='monthly'||docType==='medical_necessity'||docType==='iep')return[];
+  const abierto=id=>fs.some(f=>f&&f.ruleId===id&&f.status!=='resolved');
+  const bloques=[];
+
+  /* 1. ASSENT — 12 de 12. Lo que falta son tres cosas concretas, no una frase
+        de relleno: como se busco, que conto como assent y como retirada, y que
+        hace el equipo cuando el cliente lo retira. Las tres son huecos. */
+  if(abierto('SEC_ASSENT')){
+    const edad=(typeof resolveAgeYears==='function')?resolveAgeYears(null,t):null;
+    const nota=edad!==null&&edad<7
+      ? 'For a client of this age, assent is observed rather than verbally explained: describe what was presented and the behaviors you watched.'
+      : 'Describe the form in which assent was sought so that the client could understand it.';
+    bloques.push({
+      id:'ASSENT', ruleId:'SEC_ASSENT', titulo:'Assent del cliente',
+      fuente:'CASP/APBA ASD Assessment Guidelines (marzo 2026), cap. 2, p. 18',
+      porQue:'Falta en los doce assessments medidos. El consentimiento del tutor no lo sustituye: el assent es del propio cliente y es un requisito distinto.'
+        +(edad!==null?` Se detecto una edad de ${Math.round(edad*10)/10} años, asi que el andamio lo tiene en cuenta.`:''),
+      pasteBlock:
+'Client Assent\n\n'+
+nota+'\n\n'+
+'How assent was sought: '+_hueco('what was presented to the client, and in what form (spoken, visual, modeled, offered as a choice)')+'\n\n'+
+'Behaviors treated as ASSENT: '+_hueco('e.g. approaching or taking the materials, initiating the task, remaining in the area, nodding or saying yes')+'\n\n'+
+'Behaviors treated as ASSENT WITHDRAWAL: '+_hueco('e.g. pushing the materials away, leaving the area, crying, turning away, requesting to stop')+'\n\n'+
+'Team response when the client withdrew assent: '+_hueco('what the team actually does — pause, offer a choice, reduce the demand, end the activity, re-present later')+'\n\n'+
+'Guardian consent is documented separately and does not substitute for the client’s assent.'
+    });
+  }
+
+  /* 2. LIMITACIONES DE LOS INSTRUMENTOS — 9 de 12. Una entrada por instrumento
+        realmente detectado en el documento. Y el angulo que protege, no debilita:
+        la 4.2.1 impone el Vineland-3 y el BASC-3 PRQ con independencia de si son
+        los que mejor reflejan a este cliente, y declararlo es lo que explica el
+        resultado y justifica lo que se anadio al lado. */
+  if(abierto('ASSESSMENT_LIMITATIONS')){
+    const hallados=SCAFFOLD_INSTRUMENTOS.filter(i=>i.re.test(t));
+    const vistos=[];
+    const entradas=hallados.filter(i=>{if(vistos.indexOf(i.nombre)!==-1)return false;vistos.push(i.nombre);return true;});
+    if(entradas.length){
+      bloques.push({
+        id:'LIMITATIONS', ruleId:'ASSESSMENT_LIMITATIONS', titulo:'Limitaciones de los instrumentos',
+        fuente:'CASP/APBA ASD Assessment Guidelines (marzo 2026), cap. 3 p. 40 y cap. 6 p. 61',
+        porQue:`Se detectaron ${entradas.length} instrumento(s) administrado(s) y ninguna documentacion de sus limitaciones. Escribirlo no te debilita ante el pagador: te protege, porque explica por que el resultado es el que es y justifica lo que anadiste al lado.`,
+        pasteBlock:
+'Instrument Selection and Limitations\n\n'+
+entradas.map(i=>i.nombre+': This instrument '+i.que+'. '
+  +_hueco('what it did NOT capture for THIS client')+' '
+  +_hueco('why it was selected, and what was administered alongside it to cover that gap')).join('\n\n')+'\n\n'+
+'Funder-required measures: the Florida Medicaid Behavior Analysis Services Coverage Policy (December 2024), Section 4.2.1, requires the Vineland-3 and the BASC-3 PRQ for eligible recipients regardless of whether they are the measures that best reflect this client. Where a required instrument does not adequately capture this client’s needs, that limitation is stated above and the supplemental measures used are named.'
+      });
+    }
+  }
+
+  /* 3. EL FORMULARIO DEL VINELAND — 12 de 12, y se cierra con UNA frase. El
+        formulario administrado va como hueco y NO se propone uno: cual satisface
+        la 4.2.1 es justo la cuestion que el §10 dejo abierta. */
+  if(abierto('FL_CORE_VINELAND_FORM')){
+    bloques.push({
+      id:'VINELAND_FORM', ruleId:'FL_CORE_VINELAND_FORM', titulo:'Formulario del Vineland administrado',
+      fuente:'Florida Medicaid BA Services Coverage Policy (diciembre 2024), 4.2.1',
+      porQue:'Falta en los doce. Se cierra con una frase: el nombre exacto del formulario y la fecha. No se propone cual, porque si el Parent/Caregiver Form satisface a la 4.2.1 es la cuestion que quedaste en ver en caliente (§10 del contexto).',
+      pasteBlock:
+'Standardized Instrument Administered\n\n'+
+'Vineland-3, '+_hueco('exact form administered, as the publisher names it')+', administered on '+_hueco('date')+' with '+_hueco('informant')+' as the informant.\n\n'+
+'Note for the writer: Section 4.2.1 names the Vineland-3 Comprehensive Parent Interview Form. State the form you actually administered.'
+    });
+  }
+
+  /* 4. ELEMENTOS ADMINISTRATIVOS DEL 6.2.2 — 12 de 12. Se recalculan desde
+        FL_ADMIN_ELEMENTS, el mismo array que usa la regla, para que el andamio
+        no se desincronice de ella nunca. Todos son hechos: todos son huecos. */
+  if(abierto('FL_ADMIN_REQUIRED_ELEMENTS')&&typeof FL_ADMIN_ELEMENTS!=='undefined'){
+    const faltan=FL_ADMIN_ELEMENTS.filter(el=>!el.re.test(t)).map(el=>el.label);
+    if(faltan.length){
+      bloques.push({
+        id:'ADMIN_ELEMENTS', ruleId:'FL_ADMIN_REQUIRED_ELEMENTS', titulo:'Elementos administrativos del 6.2.2',
+        fuente:'Florida Medicaid BA Services Coverage Policy (diciembre 2024), 6.2.2',
+        porQue:`Faltan ${faltan.length} elemento(s) que la 6.2.2 exige en todo behavior assessment y behavior plan. Son datos, no redaccion: el andamio los deja etiquetados para que no se olvide ninguno.`,
+        pasteBlock:
+'Required Administrative Elements (Florida Medicaid Coverage Policy, Section 6.2.2)\n\n'+
+faltan.map(l=>'• '+l.charAt(0).toUpperCase()+l.slice(1)+': '+_hueco('dato')).join('\n')
+      });
+    }
+  }
+
+  bloques.forEach(b=>{b.huecos=_cuentaHuecos(b.pasteBlock);});
+  return bloques;
+}
+
+/* Panel del andamio. Mismo patron que el de rediseno: aprobacion por bloque,
+   persistencia en la auditoria, y lo aprobado entra a la hoja de correcciones.
+   El boton de copiar es la accion que de verdad ahorra trabajo. */
+function toggleMissingSections(){
+  const panel=document.getElementById('scaffoldPanel');
+  if(!panel)return;
+  if(!panel.classList.contains('hidden')){panel.classList.add('hidden');panel.innerHTML='';return;}
+  if(!state.currentAudit||!state.currentDoc){alert('Primero audite un documento.');return;}
+  if(!state.currentAudit.scaffolds){
+    const bloques=buildMissingSectionBlocks(state.currentDoc.text,state.currentDoc.docType,state.currentAudit.findings||[]);
+    state.currentAudit.scaffolds=bloques.map(b=>Object.assign({},b,{approved:false}));
+    try{saveCurrentAudit&&saveCurrentAudit()}catch(e){}
+  }
+  panel.classList.remove('hidden');
+  renderMissingSectionsPanel();
+}
+
+function renderMissingSectionsPanel(){
+  const panel=document.getElementById('scaffoldPanel');
+  if(!panel)return;
+  const bl=state.currentAudit&&state.currentAudit.scaffolds||[];
+  if(!bl.length){
+    panel.innerHTML='<div style="border:1px solid #cfe0dc;background:#f4f8f7;padding:12px 14px;border-radius:6px;font-size:13px">'
+      +'No hay secciones que este módulo pueda redactar en este documento. Solo actúa sobre cuatro hallazgos: assent, limitaciones de los instrumentos, formulario del Vineland y elementos administrativos del 6.2.2.</div>';
+    return;
+  }
+  const totalHuecos=bl.reduce((n,b)=>n+(b.huecos||0),0);
+  let h='<div style="border:1px solid #cfe0dc;background:#f4f8f7;padding:12px 14px;border-radius:6px">'
+   +'<div style="font-weight:700;color:#0e4d45;font-size:14px;margin-bottom:4px">✍️ Andamio de las secciones que faltan</div>'
+   +'<p style="font-size:12.5px;color:#5C5752;margin:0 0 10px">'+bl.length+' sección(es), '+totalHuecos+' hueco(s) por completar. '
+   +'El andamio escribe la estructura y el lenguaje técnico; <b>cada <code>[[ COMPLETAR: … ]]</code> es un hecho que solo usted sabe</b>. '
+   +'No pegue un bloque con huecos sin rellenar: el auditor no afirma lo que no consta en el documento. La responsabilidad clínica del texto sigue siendo del analista.</p>';
+  bl.forEach((b,i)=>{
+    h+='<div style="border-left:4px solid #0e4d45;background:#fff;padding:10px 12px;margin-bottom:10px;border-radius:0 4px 4px 0">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+      +'<div style="font-weight:700;font-size:13.5px;color:#0e4d45">'+escapeHtml(b.titulo)+'</div>'
+      +'<div style="font-size:11.5px;color:#5C5752">'+(b.huecos||0)+' hueco(s)</div></div>'
+      +'<p style="font-size:12.5px;color:#5C5752;margin:6px 0">'+escapeHtml(b.porQue||'')+'</p>'
+      +(b.fuente?'<p style="font-size:11.5px;color:#777;margin:0 0 6px;font-style:italic">Fuente: '+escapeHtml(b.fuente)+'</p>':'')
+      +'<textarea id="scaffoldTxt'+i+'" readonly style="width:100%;min-height:150px;font-family:\'Courier New\',monospace;font-size:12px;padding:8px;border:1px solid #ddd;border-radius:4px;background:#fcfcfc">'
+      +escapeHtml(b.pasteBlock)+'</textarea>'
+      +'<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">'
+      +'<button class="btn btn-secondary btn-small" onclick="copyScaffold('+i+')">📋 Copiar</button>'
+      +'<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer">'
+      +'<input type="checkbox" '+(b.approved?'checked':'')+' onchange="toggleScaffoldApproval('+i+',this.checked)"> Incluir en la hoja de correcciones</label>'
+      +'</div></div>';
+  });
+  h+='</div>';
+  panel.innerHTML=h;
+}
+
+function copyScaffold(i){
+  const ta=document.getElementById('scaffoldTxt'+i);
+  if(!ta)return;
+  const txt=ta.value;
+  const ok=()=>{const b=document.querySelector('#scaffoldTxt'+i).parentNode.querySelector('button');if(b){const o=b.textContent;b.textContent='✓ Copiado';setTimeout(()=>{b.textContent=o},1500);}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>{ta.select();document.execCommand&&document.execCommand('copy');ok();});
+  else {ta.select();document.execCommand&&document.execCommand('copy');ok();}
+}
+
+function toggleScaffoldApproval(i,v){
+  if(!state.currentAudit||!state.currentAudit.scaffolds)return;
+  if(!state.currentAudit.scaffolds[i])return;
+  state.currentAudit.scaffolds[i].approved=!!v;
+  try{saveCurrentAudit&&saveCurrentAudit()}catch(e){}
+}
+
 async function generateCorrectionSheet(format){
   if(!state.currentAudit){alert('No hay auditoría disponible.');return;}
   const client=state.clients.find(c=>c.id===state.activeClientId);
   const approved=state.currentAudit.findings.filter(f=>f.approvedFix);
   const approvedRedesignCount=(state.currentAudit.redesigns||[]).filter(r=>r.approved).length;
-  if(!approved.length && !approvedRedesignCount){
+  const andamios=(state.currentAudit.scaffolds||[]).filter(b=>b.approved);
+  if(!approved.length && !approvedRedesignCount && !andamios.length){
     alert('No hay correcciones ni rediseños aprobados todavía.\n\nEn cada hallazgo que quiera aplicar, pulse "✓ Aprobar corrección" (o apruebe rediseños en el panel de coherencia). Luego genere la hoja.');
     return;
   }
@@ -9941,6 +10153,14 @@ async function generateCorrectionSheet(format){
     <p class="meta-line">Correcciones aprobadas: ${approved.length} (${direct.length} reemplazos directos, ${manual.length} de edición manual)${redesigns.length?` · Rediseños estructurales: ${redesigns.length}`:''}</p>
     <p style="font-size:12px;color:#5C5752;font-style:italic;margin:8px 0 1rem">Esta hoja se aplica al assessment original en Word. El analista conserva la responsabilidad clínica de cada cambio aceptado. Los reemplazos directos preservan el formato original porque se editan sobre el archivo propio del analista.</p>
     ${redesignHTML}
+    ${andamios.length?('<h2>Secciones a redactar (andamio)</h2>'
+      +'<p style="font-size:13px;color:#5C5752;margin-bottom:.5rem">Pegue cada bloque en la secci\u00f3n correspondiente del assessment y <b>complete cada <code>[[ COMPLETAR: \u2026 ]]</code></b>. El andamio escribe la estructura y el lenguaje; los hechos los pone el analista. No deje ning\u00fan hueco sin rellenar.</p>'
+      +andamios.map(b=>`<div style="border-left:4px solid #0e4d45;background:#f7fbfa;padding:10px 12px;margin-bottom:10px;border-radius:0 4px 4px 0">
+        <div style="font-weight:700;color:#0e4d45;font-size:13.5px">${escapeHtml(b.titulo)} <span style="font-weight:400;color:#5C5752;font-size:12px">\u2014 ${b.huecos||0} hueco(s)</span></div>
+        <p style="font-size:12px;color:#5C5752;margin:4px 0">${escapeHtml(b.porQue||'')}</p>
+        ${b.fuente?`<p style="font-size:11.5px;color:#777;margin:0 0 6px;font-style:italic">Fuente: ${escapeHtml(b.fuente)}</p>`:''}
+        <pre style="white-space:pre-wrap;font-family:'Courier New',monospace;font-size:12px;background:#fff;border:1px solid #ddd;border-radius:4px;padding:8px;margin:0">${escapeHtml(b.pasteBlock)}</pre>
+      </div>`).join('')):''}
     ${directHTML}
     ${manualHTML}
   `;
