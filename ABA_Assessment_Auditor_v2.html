@@ -3199,15 +3199,36 @@ function _conductaDelProcedimiento(canonical,formas){
    Es peor que las cuatro reglas muertas por U+0008: aquellas callaban, esta
    AFIRMABA IMPLICITAMENTE que la supervision estaba bien sin haberla mirado.
 
-   EL RANGO. Confirmado por Rolando el 3 dic 2026: la supervision al RBT va del
-   5 al 10 % de las horas semanales asignadas al cliente; cuanto mas cerca del
-   10 % mejor, y dentro del rango esta bien. El SUELO coincide con fuente primaria
-   verificada —BACB RBT Handbook, act. 10/2026, «Ongoing Supervision / Amount of
-   supervision»: «a minimum of 5% of the hours you spend providing behavior-analytic
-   services each calendar month»—, asi que el 5 % se cita y el 10 % se declara
-   convencion del proyecto. NO se atribuye nada al codigo de etica del BACB (no
-   contiene ningun porcentaje) ni a la coverage policy (tampoco: su §4.2.3 remite
-   a CASP sin dar cifra).
+   EL RANGO, Y POR QUE SON DOS COSAS QUE NO HAY QUE MEZCLAR.
+
+   (a) SUPERVISION DE CASO — es la que esta regla mide. CASP, ABA Practice
+       Guidelines 3.a ed.: una a dos horas de supervision de caso por cada DIEZ de
+       tratamiento directo, o sea una banda del 10 al 20 %. Florida la incorpora:
+       §4.2.3 de la coverage policy exige supervision «in accordance with current
+       practice standards as published by the Council of Autism Service Providers».
+       De ahi sale el suelo del 10 %. CASP anade que los financiadores NO deben
+       restringir la supervision al minimo, porque la necesidad del paciente manda:
+       adquisicion rapida pide mas ajustes de protocolo, las barreras de adquisicion
+       piden resolucion de problemas, y la conducta severa pide mas vigilancia por
+       seguridad. Un ratio cercano a 1:10 es apropiado si se anticipan pocos ajustes,
+       en un step down planificado, o si la meta es mantenimiento.
+
+   (b) SUPERVISION DE CERTIFICACION DEL RBT — otra construccion, y mas baja.
+       BACB RBT Handbook, act. 10/2026: «a minimum of 5% of the hours you spend
+       providing behavior-analytic services each calendar month», con dos contactos
+       presenciales en tiempo real al mes y observacion directa en al menos uno.
+       Cumplir el 5 % NO cumple el estandar que Florida incorpora. Se usa solo para
+       agravar el mensaje cuando el plan ni siquiera llega ahi (SUP_RBT_CERT).
+
+   Lo que NO se atribuye a nadie: el codigo de etica del BACB no contiene ningun
+   porcentaje, y la coverage policy tampoco da cifra propia — delega en CASP.
+
+   PROCEDENCIA DEL DATO DE CASP. Aportado por Rolando el 3 dic 2026 desde los
+   documentos de su Proyecto Analistas. NO es texto leido directamente en esta
+   sesion: casproviders.org bloquea el rango de IP con su WAF y el documento esta
+   bajo acuerdo de licencia. Por eso en AUDIT_REQUIREMENTS la fila queda como
+   «aportado por Rolando» y no como «verificado», que es lo que se reserva para
+   texto abierto aqui. El 5 % del RBT Handbook si es verificado: ese PDF se leyo.
 
    LO QUE NO SE PUEDE MEDIR, Y SE DICE EN LA TARJETA. Rolando senalo que dentro de
    la sesion de 97155 solo parte del tiempo lleva al RBT delante (se factura
@@ -3225,8 +3246,9 @@ function _conductaDelProcedimiento(canonical,formas){
    cpt[].hoursPerWeek; y sin canonico se lee el porcentaje DECLARADO junto a una
    palabra de supervision, que es un dato explicito y no una reconstruccion.
    ────────────────────────────────────────────────────────────────────────────── */
-const SUP_FLOOR=0.05;            // suelo verificado: BACB RBT Handbook 10/2026
-const SUP_TARGET=0.10;           // objetivo de calidad: convencion del proyecto
+const SUP_FLOOR=0.10;            // suelo: CASP 1-2 h por cada 10 h, via FL §4.2.3
+const SUP_CEILING=0.20;          // techo de la banda de CASP (2 h por cada 10 h)
+const SUP_RBT_CERT=0.05;         // distinto: minimo de certificacion del RBT (BACB)
 
 /* Un porcentaje solo cuenta si va seguido de «of … service/treatment/therapy».
    Eso distingue «5% of the time of direct services» y «10% of direct service
@@ -3282,7 +3304,7 @@ function scanSupervisionRatio(text,canonical){
     }
   }
 
-  const CITA=' The 5% floor is the BACB RBT Handbook (updated 10/2026), "Ongoing Supervision — Amount of supervision": "a minimum of 5% of the hours you spend providing behavior-analytic services each calendar month." The 10% target reflects observed Florida practice and is this project\'s convention, not a published payer requirement.';
+  const CITA=' Florida Medicaid §4.2.3 requires supervision of BCaBAs and RBTs "in accordance with current practice standards as published by the Council of Autism Service Providers", and CASP\'s ABA Practice Guidelines (3rd ed.) set case supervision at one to two hours for every ten hours of direct treatment — a 10-20% band. Note that this is CASE supervision, a different construct from the RBT\'s own certification requirement, which the BACB RBT Handbook (updated 10/2026) puts at "a minimum of 5% of the hours you spend providing behavior-analytic services each calendar month": meeting the 5% does not meet the standard Florida incorporates. CASP also states that funders should not restrict supervision to the minimum, since patient need dictates the amount.';
   const TECHO=' Note that requested 97155 is an upper bound on the technician\'s supervised time: only part of a protocol-modification session has the RBT present (billed 97153 XP), and no XP breakdown appears in this document.';
   const base={category:'regulatory_compliance',status:'open',createdAt:Date.now(),ruleId:'SUPERVISION_10PCT'};
 
@@ -3293,18 +3315,20 @@ function scanSupervisionRatio(text,canonical){
      sin medir es justo lo que hacia la regla vieja. */
   if(ratio==null)return[];
   if(ratio<SUP_FLOOR){
+    const bajoCert = ratio<SUP_RBT_CERT
+      ? ' It is below even the 5% the RBT needs for certification maintenance, so this plan does not fund the technician\'s own required supervision either.' : '';
     return[{...base,severity:'warning',
-      description:`RBT supervision is below the 5% minimum. ${detalle}`+CITA+(origen==='calculada'?TECHO:''),
-      suggestedAction:`Raise the requested supervision to at least 5% of the direct treatment hours, and justify the amount as medically necessary. Closer to 10% is preferred.`,
-      suggestedRewrite:'The supervising BCBA will provide RBT supervision at a minimum of 5% and a target of 10% of the direct treatment hours authorized for this client each week.'}];
+      description:`Case supervision is below the 10% floor of the CASP band that Florida Medicaid incorporates. ${detalle}${bajoCert}`+CITA+(origen==='calculada'?TECHO:''),
+      suggestedAction:'Raise the requested supervision to at least one hour for every ten hours of direct treatment, and state the medical necessity for the amount. If a lower ratio is intended because few protocol adjustments are anticipated, because this is a planned step down, or because the goal is maintenance, document that rationale explicitly.',
+      suggestedRewrite:'Case supervision will be provided at a minimum of one hour for every ten hours of direct treatment authorized for this client, consistent with current CASP practice standards, and will be increased where the rate of acquisition, barriers to acquisition, or behavior severity require more frequent protocol adjustment.'}];
   }
-  if(ratio>SUP_TARGET){
+  if(ratio>SUP_CEILING){
     return[{...base,severity:'notice',
-      description:`RBT supervision is above the 5-10% band typically authorized. ${detalle} This is not a clinical defect — more supervision is not a deficiency — but the payer may reduce the requested units, so the medical necessity for this amount should be explicit.`+CITA+(origen==='calculada'?TECHO:''),
-      suggestedAction:'Keep the requested amount if it is clinically justified, and state why this client needs supervision above the usual band.',
+      description:`Case supervision is above the 10-20% CASP band. ${detalle} This is not a clinical defect — CASP states that funders should not restrict supervision to the minimum, because patient need dictates the amount — but a payer may still reduce the requested units, so the reason this client needs more should be explicit.`+CITA+(origen==='calculada'?TECHO:''),
+      suggestedAction:'Keep the requested amount if it is clinically justified, and say why this client needs it: rapid acquisition requiring frequent protocol updates, barriers to acquisition needing problem-solving, or behavior severity requiring closer oversight for safety.',
       suggestedRewrite:''}];
   }
-  return[];   // dentro de 5-10 %: correcto, sin hallazgo
+  return[];   // dentro de 10-20 %: dentro del estandar, sin hallazgo
 }
 
 
@@ -3840,10 +3864,10 @@ const AUDIT_REQUIREMENTS=[
    requisito:'El modificador HN en 97155 y 97156 designa al BCaBA como proveedor; sin HN, al BCBA.',
    reglas:['CPT_HN_MODIFIER_PROVIDER'],
    nota:'No aparece en el texto de la coverage policy leido. La policy si restringe protocol modification y family guidance al Lead Analyst o BCaBA (4.2.2), que es el requisito verificable.'},
-  {id:'BACB_SUPERVISION_10PCT', fuente:'BACB', edicion:'RBT Handbook, act. 10/2026', seccion:'Ongoing Supervision / Amount of supervision', verificacion:'verificado', severidad:'warning',
-   requisito:'Supervision continua del RBT de al menos el 5 % de las horas de servicio por mes natural. El rango habitual en Florida es 5-10 % de las horas semanales asignadas al cliente, y mas cerca del 10 % es mejor.',
+  {id:'BACB_SUPERVISION_10PCT', fuente:'CASP, ABA Practice Guidelines 3.a ed. — incorporada por Florida Medicaid §4.2.3', edicion:'3.a ed. (2024)', seccion:'Ratio de supervision de caso', verificacion:'aportado por Rolando', severidad:'warning',
+   requisito:'Supervision de caso de una a dos horas por cada diez de tratamiento directo (banda del 10 al 20 %). Florida no fija cifra propia: su §4.2.3 remite a los estandares vigentes de CASP y al plan de supervision del behavior plan aprobado.',
    reglas:['SUPERVISION_10PCT'],
-   nota:'Verificado el 3 dic 2026 contra el texto literal: «You must obtain ongoing supervision for a minimum of 5% of the hours you spend providing behavior-analytic services each calendar month». OJO con las dos atribuciones que esta fila tuvo antes y eran falsas: el codigo de etica del BACB no contiene NINGUN porcentaje, y la coverage policy de Florida tampoco (su §4.2.3 remite a CASP sin dar cifra). El 10 % como objetivo es convencion del proyecto, confirmada por Rolando contra la practica observada, no un requisito publicado. El id conserva el sufijo 10PCT por compatibilidad con auditorias ya guardadas.'},
+   nota:'OJO: son DOS cosas distintas y la regla vieja las mezclaba. (1) Supervision de CASO, CASP 1-2:10 = 10-20 %, que es lo que Florida incorpora y lo que esta regla mide. (2) Supervision de CERTIFICACION del RBT, BACB RBT Handbook act. 10/2026, minimo 5 % mensual mas dos contactos presenciales — esto SI esta verificado contra el PDF, leido el 3 dic 2026, y cumplirlo no cumple lo de Florida. Las dos atribuciones que esta fila tuvo antes eran falsas: el codigo de etica del BACB no contiene ningun porcentaje y la coverage policy tampoco da cifra. El dato de CASP lo aporto Rolando desde su Proyecto Analistas el 3 dic 2026; no se pudo abrir el documento aqui (WAF de casproviders.org bloquea el rango de IP, y la guia esta bajo licencia), por eso la verificacion dice «aportado por Rolando» y no «verificado». El id conserva el sufijo 10PCT por compatibilidad con auditorias ya guardadas; ahora ademas coincide con el suelo real.'},
   {id:'ABA_PROHIBITED_PROCEDURES', fuente:'Dominio clinico codificado a mano (BACB, CASP)', edicion:'-', seccion:'-', verificacion:'convencion', severidad:'blocker',
    requisito:'Planned ignoring ni ninguna retirada de atencion nunca para agresion, SIB, elopement, destruccion, rabietas o trepar; un procedimiento restrictivo o de retirada de atencion sobre una conducta que puede escalar se alerta y se propone la alternativa congruente con su funcion; response blocking con limite de 10-15 s; DRL nunca para conductas peligrosas; RIRD para automatico/sensorial; los cuidadores no recolectan datos; un reemplazo es valido solo si es funcionalmente equivalente.',
    reglas:['DRL_DANGEROUS','PROH_PLANNED_IGNORING_AGGRESSION','RESPONSE_BLOCKING_DURATION','RESTRICTIVE_IN_RISK_CONTEXT_*','(terminos e intervenciones prohibidas)'],
@@ -3940,7 +3964,7 @@ function verifiedSourcesForPrompt(){
    una retirada de atencion sobre una conducta que PUEDE escalar hasta ser peligrosa sale como warning,
    una tarjeta por procedimiento, con la alternativa congruente con la funcion. Donde el peligro ya esta
    presente callan y mandan los blockers vigentes. Ver scanRestrictiveInRiskContext. */
-const AUDITOR_RULES_VERSION='2026.12.03-1';
+const AUDITOR_RULES_VERSION='2026.12.03-2';
 
 // Desglose del alcance de la IA sobre los hallazgos de una auditoria: cuales
 // vienen de reglas deterministas (regex, sin IA) y cuales de una pasada de IA.
