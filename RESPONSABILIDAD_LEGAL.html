@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responsabilidad legal — análisis de conducta en Florida Medicaid</title>
+<style>
+:root{
+  --fondo:#fbfaf7; --papel:#fff; --texto:#1c1a17; --suave:#5d5853; --linea:#e3ded5;
+  --acento:#7a4a1e; --acento-claro:#f5ece2;
+  --verificado:#1f6b3a; --verificado-f:#e8f4ec;
+  --noverif:#8a5a00; --noverif-f:#fdf3e0;
+  --convencion:#3c4d8a; --convencion-f:#eceff9;
+  --alerta:#8c2f20;
+  --admin:#6b5a1f; --civil:#7a3a5c; --penal:#8c2f20;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --fondo:#171614; --papel:#201e1b; --texto:#eceae6; --suave:#a8a29a; --linea:#36322c;
+    --acento:#d9a36a; --acento-claro:#2b241c;
+    --verificado:#6cc08a; --verificado-f:#1b2b20;
+    --noverif:#d9ab52; --noverif-f:#2c2416;
+    --convencion:#8fa3dd; --convencion-f:#1e2334;
+    --admin:#cbb765; --civil:#d093b4; --penal:#e08878;
+  }
+}
+:root[data-theme="dark"]{
+  --fondo:#171614; --papel:#201e1b; --texto:#eceae6; --suave:#a8a29a; --linea:#36322c;
+  --acento:#d9a36a; --acento-claro:#2b241c;
+  --verificado:#6cc08a; --verificado-f:#1b2b20;
+  --noverif:#d9ab52; --noverif-f:#2c2416;
+  --convencion:#8fa3dd; --convencion-f:#1e2334;
+  --admin:#cbb765; --civil:#d093b4; --penal:#e08878;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--fondo); color:var(--texto);
+  font:16px/1.65 Charter,"Iowan Old Style",Georgia,"Times New Roman",serif;
+  -webkit-text-size-adjust:100%;
+}
+.envoltura{max-width:860px; margin:0 auto; padding:0 16px 96px}
+header.cabecera{padding:48px 0 24px; border-bottom:2px solid var(--linea); margin-bottom:8px}
+h1{font-size:1.9rem; line-height:1.25; margin:0 0 10px; letter-spacing:-.01em}
+.subtitulo{color:var(--suave); font-size:1.02rem; margin:0}
+.meta{font-size:.84rem; color:var(--suave); margin-top:18px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* --- selector de idioma --- */
+.barra{
+  position:sticky; top:0; z-index:20; background:var(--fondo);
+  border-bottom:1px solid var(--linea); padding:10px 0; margin-bottom:28px;
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+}
+.barra .etq{font-size:.78rem; color:var(--suave); text-transform:uppercase; letter-spacing:.08em; margin-right:4px}
+.barra button{
+  font:inherit; font-size:.88rem; padding:5px 13px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--linea); background:var(--papel); color:var(--suave);
+}
+.barra button[aria-pressed="true"]{background:var(--acento); border-color:var(--acento); color:#fff; font-weight:600}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .barra button[aria-pressed="true"]{color:#171614}}
+:root[data-theme="dark"] .barra button[aria-pressed="true"]{color:#171614}
+
+/* --- idiomas --- */
+body[data-idioma="es"] .en{display:none}
+body[data-idioma="en"] .es{display:none}
+body[data-idioma="ambos"] .en{
+  display:block; border-left:3px solid var(--linea); padding-left:14px;
+  margin-top:9px; color:var(--suave); font-size:.95em;
+}
+/* En titulares, celdas y etiquetas el inglés va debajo pero sin la barra lateral,
+   que ahí sobra y rompe la línea base. */
+body[data-idioma="ambos"] h1 .en,
+body[data-idioma="ambos"] h2 .en,
+body[data-idioma="ambos"] h3 .en,
+body[data-idioma="ambos"] .dicho .en,
+body[data-idioma="ambos"] .paso-t .en,
+body[data-idioma="ambos"] .afirma .en,
+body[data-idioma="ambos"] .meta .en,
+body[data-idioma="ambos"] th .en,
+body[data-idioma="ambos"] td .en,
+body[data-idioma="ambos"] .rol .en{
+  border-left:0; padding-left:0; margin-top:3px;
+  font-style:italic; font-weight:400; font-size:.93em;
+}
+body[data-idioma="ambos"] h1 .en{font-size:.68em}
+body[data-idioma="ambos"] h2 .en{font-size:.78em}
+
+/* --- aviso --- */
+.aviso{
+  background:var(--acento-claro); border:1px solid var(--linea); border-left:4px solid var(--acento);
+  padding:16px 18px; border-radius:6px; margin:28px 0; font-size:.95rem;
+}
+.aviso strong{color:var(--acento)}
+
+h2{
+  font-size:1.35rem; margin:52px 0 6px; padding-top:20px; border-top:1px solid var(--linea);
+  letter-spacing:-.01em;
+}
+h2 .num{color:var(--acento); font-family:ui-monospace,Menlo,monospace; font-size:.8em; margin-right:8px}
+h3{font-size:1.08rem; margin:34px 0 4px}
+.intro{color:var(--suave); margin:4px 0 20px}
+
+/* --- tarjeta de parte implicada --- */
+.parte{
+  background:var(--papel); border:1px solid var(--linea); border-radius:8px;
+  padding:20px 22px; margin:18px 0;
+}
+.parte > h3{margin-top:0; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.parte > h3 .rol{
+  font-size:.7rem; text-transform:uppercase; letter-spacing:.09em; color:var(--suave);
+  font-weight:400; font-family:ui-monospace,Menlo,monospace;
+}
+.riesgos{list-style:none; padding:0; margin:14px 0 0}
+.riesgos > li{padding:14px 0; border-top:1px dashed var(--linea)}
+.riesgos > li:first-child{border-top:0; padding-top:4px}
+.afirma{font-weight:600}
+
+/* --- cita --- */
+blockquote.fuente{
+  margin:10px 0 6px; padding:11px 14px; background:var(--fondo);
+  border-left:3px solid var(--acento); border-radius:0 4px 4px 0;
+  font-size:.9rem; color:var(--suave); font-style:italic;
+}
+:root[data-theme="dark"] blockquote.fuente, body blockquote.fuente{background:rgba(0,0,0,.025)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) blockquote.fuente{background:rgba(255,255,255,.03)}}
+.cita{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.78rem;
+  color:var(--acento); display:block; margin-top:6px; font-style:normal;
+}
+
+/* --- insignias --- */
+.ins{
+  display:inline-block; font-size:.67rem; font-weight:700; letter-spacing:.07em;
+  text-transform:uppercase; padding:2px 7px; border-radius:4px; vertical-align:middle;
+  font-family:ui-monospace,Menlo,monospace; white-space:nowrap;
+}
+.ins-v{background:var(--verificado-f); color:var(--verificado); border:1px solid var(--verificado)}
+.ins-n{background:var(--noverif-f); color:var(--noverif); border:1px solid var(--noverif)}
+.ins-c{background:var(--convencion-f); color:var(--convencion); border:1px solid var(--convencion)}
+
+/* --- tablas --- */
+.tabla-env{overflow-x:auto; margin:22px 0; -webkit-overflow-scrolling:touch}
+table{border-collapse:collapse; width:100%; min-width:520px; font-size:.9rem; background:var(--papel)}
+th,td{text-align:left; padding:11px 13px; border-bottom:1px solid var(--linea); vertical-align:top}
+th{font-size:.74rem; text-transform:uppercase; letter-spacing:.07em; color:var(--suave); font-weight:700;
+   border-bottom:2px solid var(--linea); background:var(--fondo)}
+tbody tr:last-child td{border-bottom:0}
+td code,th code{font-size:.85em}
+.via-admin{color:var(--admin); font-weight:700}
+.via-civil{color:var(--civil); font-weight:700}
+.via-penal{color:var(--penal); font-weight:700}
+
+/* --- mito --- */
+.mito{
+  background:var(--papel); border:1px solid var(--linea); border-radius:8px;
+  margin:16px 0; overflow:hidden;
+}
+.mito .dicho{
+  padding:14px 18px; background:var(--fondo); border-bottom:1px solid var(--linea);
+  font-size:1.02rem; font-weight:600;
+}
+/* Las comillas van en cada idioma, no en el contenedor: si no, el cierre
+   queda colgando en su propia linea cuando se muestran los dos. */
+.mito .dicho .es::before,.mito .dicho .en::before{content:"« "; color:var(--suave)}
+.mito .dicho .es::after,.mito .dicho .en::after{content:" »"; color:var(--suave)}
+.mito .respuesta{padding:16px 18px}
+.mito .respuesta > p:first-child{margin-top:0}
+.mito .respuesta > p:last-of-type{margin-bottom:0}
+
+/* --- cadena --- */
+.cadena{list-style:none; padding:0; margin:22px 0; counter-reset:paso}
+.cadena li{
+  position:relative; padding:0 0 22px 46px; counter-increment:paso;
+  border-left:2px solid var(--linea); margin-left:14px;
+}
+.cadena li:last-child{border-left-color:transparent; padding-bottom:0}
+.cadena li::before{
+  content:counter(paso); position:absolute; left:-15px; top:0;
+  width:28px; height:28px; border-radius:50%; background:var(--acento); color:#fff;
+  display:grid; place-items:center; font-size:.82rem; font-weight:700;
+  font-family:ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cadena li::before{color:#171614}}
+:root[data-theme="dark"] .cadena li::before{color:#171614}
+.cadena .paso-t{font-weight:600; display:block; margin-bottom:2px}
+
+footer.pie{margin-top:60px; padding-top:22px; border-top:2px solid var(--linea); color:var(--suave); font-size:.86rem}
+a{color:var(--acento)}
+.nowrap{white-space:nowrap}
+@media print{
+  .barra{display:none}
+  body{background:#fff; font-size:11pt}
+  .parte,.mito,table{break-inside:avoid}
+}
+@media (max-width:560px){
+  h1{font-size:1.55rem}
+  .parte{padding:16px 15px}
+  .envoltura{padding:0 14px 64px}
+}
+</style>
+</head>
+<body data-idioma="es">
+<div class="envoltura">
+
+<header class="cabecera">
+  <h1>
+    <span class="es">Responsabilidad legal y profesional</span>
+    <span class="en">Legal and professional responsibility</span>
+  </h1>
+  <p class="subtitulo">
+    <span class="es">Quién responde de qué cuando se firma un assessment de análisis de conducta
+      bajo Florida Medicaid — y con qué texto en la mano se dice.</span>
+    <span class="en">Who is answerable for what when a behavior analysis assessment is signed
+      under Florida Medicaid — and the text that says so.</span>
+  </p>
+  <p class="meta">
+    Florida Statutes 2025 · Coverage Policy dic. 2024 · BACB Ethics Code ed. 2020 (act. 08/2024)<br>
+    <span class="es">Fuentes consultadas y verificadas el 3 de diciembre de 2026</span><span class="en">Sources retrieved and verified 3 December 2026</span>
+  </p>
+</header>
+
+<nav class="barra">
+  <span class="etq">Idioma / Language</span>
+  <button type="button" data-lang="es" aria-pressed="true">Español</button>
+  <button type="button" data-lang="en" aria-pressed="false">English</button>
+  <button type="button" data-lang="ambos" aria-pressed="false">Ambos / Both</button>
+</nav>
+
+<div class="aviso">
+  <p style="margin-top:0">
+    <span class="es"><strong>Qué es esto y qué no es.</strong> Es un documento de referencia para
+      entender y poder explicar los riesgos. No forma parte del auditor ni se carga en la
+      aplicación. <strong>No es asesoría legal</strong>: es la transcripción literal de textos
+      públicos, con su cita, para que cualquiera pueda ir a comprobarlos.</span>
+    <span class="en"><strong>What this is and is not.</strong> A reference document, to understand
+      the risks and be able to explain them. It is not part of the auditor and is not loaded into
+      the application. <strong>It is not legal advice</strong>: it is the verbatim text of public
+      sources, with citations, so anyone can go and check them.</span>
+  </p>
+  <p style="margin-bottom:0">
+    <span class="es">Cada afirmación lleva una insignia:
+      <span class="ins ins-v">verificado</span> leído literal del texto primario;
+      <span class="ins ins-n">no verificado</span> no se pudo acceder a la fuente — no repetirlo
+      como si fuera requisito;
+      <span class="ins ins-c">lectura</span> interpretación propia de textos verificados, no una
+      cita.</span>
+    <span class="en">Every statement carries a badge:
+      <span class="ins ins-v">verified</span> read verbatim from the primary text;
+      <span class="ins ins-n">unverified</span> the source could not be reached — do not repeat it
+      as a requirement;
+      <span class="ins ins-c">reading</span> my own inference from verified texts, not a
+      quotation.</span>
+  </p>
+</div>
+
+<!-- ════════════════════════ 1 ════════════════════════ -->
+<h2><span class="num">1</span>
+  <span class="es">Por qué esto es norma y no una recomendación</span>
+  <span class="en">Why this is law, not a recommendation</span>
+</h2>
+<p class="intro">
+  <span class="es">Es el eslabón que casi todo el mundo se salta. Sin él, la política de cobertura
+    parece una guía de buenas prácticas. Con él, incumplirla es incumplir una norma.</span>
+  <span class="en">This is the link almost everyone skips. Without it, the coverage policy looks
+    like a best-practice guide. With it, breaching it is breaching a rule.</span>
+</p>
+
+<ol class="cadena">
+  <li>
+    <span class="paso-t">
+      <span class="es">La política de cobertura dice, en su propia portada, que está incorporada
+        por referencia en una regla.</span>
+      <span class="en">The coverage policy states, on its own cover page, that it is incorporated
+        by reference into a rule.</span>
+      <span class="ins ins-v">verificado</span>
+    </span>
+    <blockquote class="fuente">«Incorporated by reference in Rule 59G-4.125, F.A.C.»
+      <span class="cita">Florida Medicaid Behavior Analysis Services Coverage Policy, dic. 2024, portada</span>
+    </blockquote>
+  </li>
+  <li>
+    <span class="paso-t">
+      <span class="es">El estatuto hace sancionable incumplir una publicación incorporada por
+        referencia como regla.</span>
+      <span class="en">The statute makes non-compliance with a publication adopted by reference as
+        a rule a ground for sanction.</span>
+      <span class="ins ins-v">verificado</span>
+    </span>
+    <blockquote class="fuente">«The provider is not in compliance with provisions of Medicaid
+      provider publications that have been adopted by reference as rules in the Florida
+      Administrative Code; with provisions of state or federal laws, rules, or regulations; with
+      provisions of the provider agreement between the agency and the provider; or with
+      certifications found on claim forms…»
+      <span class="cita">Fla. Stat. § 409.913(15)(e) (2025)</span>
+    </blockquote>
+  </li>
+  <li>
+    <span class="paso-t">
+      <span class="es">Por tanto: los elementos del §6.2.2 de la política no son una lista de
+        deseos. Faltar uno es un incumplimiento normativo.</span>
+      <span class="en">Therefore: the elements in §6.2.2 of the policy are not a wish list.
+        A missing one is a regulatory breach.</span>
+      <span class="ins ins-c">lectura</span>
+    </span>
+    <p style="margin:6px 0 0; font-size:.93rem; color:var(--suave)">
+      <span class="es">Es una inferencia de dos textos verificados, no una cita. Lo que las dos
+        citas dicen literalmente está arriba; la conclusión la saco yo.</span>
+      <span class="en">This is an inference from two verified texts, not a quotation. What the two
+        citations literally say is above; the conclusion is mine.</span>
+    </p>
+  </li>
+</ol>
+
+<!-- ════════════════════════ 2 ════════════════════════ -->
+<h2><span class="num">2</span>
+  <span class="es">Las tres vías, y cuánta culpa hace falta en cada una</span>
+  <span class="en">The three routes, and how much fault each one needs</span>
+</h2>
+<p class="intro">
+  <span class="es">Esta es la tabla que conviene tener clara antes de cualquier conversación. La
+    mayoría de la gente solo piensa en la tercera columna, que es la que casi nunca se aplica, y
+    por eso cree que no corre riesgo. El riesgo real vive en la primera.</span>
+  <span class="en">This is the table worth having clear before any conversation. Most people think
+    only about the third column — the one that almost never applies — and conclude they are not at
+    risk. The real risk lives in the first.</span>
+</p>
+
+<div class="tabla-env">
+<table>
+  <thead><tr>
+    <th><span class="es">Vía</span><span class="en">Route</span></th>
+    <th><span class="es">Qué hay que probar</span><span class="en">What must be proven</span></th>
+    <th><span class="es">Consecuencia</span><span class="en">Consequence</span></th>
+  </tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="via-admin"><span class="es">Administrativa</span><span class="en">Administrative</span></span><br>
+        <code>§ 409.913</code> <span class="ins ins-v">v</span></td>
+      <td>
+        <span class="es"><strong>Ninguna intención.</strong> «Overpayment» incluye lo pagado por
+          «mistake».</span>
+        <span class="en"><strong>No intent at all.</strong> “Overpayment” includes amounts paid by
+          “mistake”.</span>
+        <blockquote class="fuente">«“Overpayment” includes any amount that is not authorized to be
+          paid by the Medicaid program whether paid as a result of inaccurate or improper cost
+          reporting, improper claiming, unacceptable practices, fraud, abuse, or mistake.»
+          <span class="cita">§ 409.913(1)(e)</span></blockquote>
+      </td>
+      <td>
+        <span class="es">Devolución del pago; multa de hasta <span class="nowrap">$5.000</span> por
+          infracción; suspensión hasta 1 año; terminación de 1 a 20 años; gravámenes; revisión
+          previa al pago; plan correctivo hasta 3 años; y las costas de la investigación.</span>
+        <span class="en">Repayment; fine up to <span class="nowrap">$5,000</span> per violation;
+          suspension up to 1 year; termination from 1 to 20 years; liens; prepayment review;
+          corrective action plan up to 3 years; plus the agency's investigative costs.</span>
+        <span class="cita">§ 409.913(16), (23)</span>
+      </td>
+    </tr>
+    <tr>
+      <td><span class="via-civil"><span class="es">Civil</span><span class="en">Civil</span></span><br>
+        <code>§ 68.082</code> <span class="ins ins-v">v</span></td>
+      <td>
+        <span class="es"><strong>Desconsideración temeraria</strong> de la verdad. No hace falta
+          intención de defraudar. El error inocente sí es defensa.</span>
+        <span class="en"><strong>Reckless disregard</strong> for the truth. No intent to defraud
+          needed. Innocent mistake is a defense.</span>
+        <blockquote class="fuente">«“Knowing” or “knowingly” means… 2. Acts in deliberate ignorance
+          of the truth or falsity of the information; or 3. Acts in reckless disregard of the truth
+          or falsity of the information. No proof of specific intent to defraud is required.
+          Innocent mistake shall be a defense to an action under this act.»
+          <span class="cita">§ 68.082(1)(c)</span></blockquote>
+      </td>
+      <td>
+        <span class="es">Multa civil de <span class="nowrap">$5.500 a $11.000</span> <em>por
+          reclamación</em>, más el <strong>triple</strong> del daño. El tribunal puede bajarlo al
+          doble si se autodenunció en 30 días y se cooperó.</span>
+        <span class="en">Civil penalty of <span class="nowrap">$5,500 to $11,000</span> <em>per
+          claim</em>, plus <strong>treble</strong> damages. The court may reduce it to double on
+          self-disclosure within 30 days and full cooperation.</span>
+        <span class="cita">§ 68.082(2), (3)</span>
+      </td>
+    </tr>
+    <tr>
+      <td><span class="via-penal"><span class="es">Penal</span><span class="en">Criminal</span></span><br>
+        <code>§ 409.920</code> <span class="ins ins-v">v</span></td>
+      <td>
+        <span class="es"><strong>«Knowingly», y aquí es exigente:</strong> voluntario, con
+          propósito, con intención específica de hacer lo que la ley prohíbe y con mala
+          finalidad.</span>
+        <span class="en"><strong>“Knowingly”, and here it is demanding:</strong> voluntary,
+          purposeful, with specific intent to do what the law forbids and with bad purpose.</span>
+        <blockquote class="fuente">«“Knowingly” means that the act was done voluntarily and
+          intentionally and not because of mistake or accident… means that an act was committed
+          voluntarily and purposely, with the specific intent to do something that the law forbids,
+          and that the act was committed with bad purpose, either to disobey or disregard the law.»
+          <span class="cita">§ 409.920(1)(d)</span></blockquote>
+      </td>
+      <td>
+        <span class="es">Delito de tercer grado hasta <span class="nowrap">$10.000</span>; de
+          segundo grado entre <span class="nowrap">$10.000 y $50.000</span>; de primer grado desde
+          <span class="nowrap">$50.000</span>. Devolver el dinero <strong>no</strong> es
+          defensa.</span>
+        <span class="en">Third-degree felony up to <span class="nowrap">$10,000</span>;
+          second-degree over <span class="nowrap">$10,000</span> and under
+          <span class="nowrap">$50,000</span>; first-degree from
+          <span class="nowrap">$50,000</span>. Repaying the money is <strong>not</strong> a
+          defense.</span>
+        <span class="cita">§ 409.920(2)(b)1, (3)</span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="aviso">
+  <p style="margin:0">
+    <span class="es"><strong>La lectura que importa.</strong> Un assessment descuidado —copiado,
+      con un procedimiento que nadie evaluó, con metas sin línea base— casi nunca es delito.
+      Es, con bastante naturalidad, la primera columna; y si se firmó sin leerlo, la segunda
+      columna está a tiro, porque <em>«reckless disregard»</em> no exige intención. Decir «yo no
+      quise engañar a nadie» responde solo a la tercera.</span>
+    <span class="en"><strong>The reading that matters.</strong> A careless assessment — copied, with
+      a procedure nobody assessed, with goals lacking a baseline — is almost never a crime. It sits
+      quite naturally in the first column; and if it was signed unread, the second column is within
+      reach, because <em>reckless disregard</em> requires no intent. Saying “I never meant to
+      deceive anyone” answers only the third.</span>
+    <span class="ins ins-c">lectura</span>
+  </p>
+</div>
+
+<!-- ════════════════════════ 3 ════════════════════════ -->
+<h2><span class="num">3</span>
+  <span class="es">Qué responde cada quien</span>
+  <span class="en">What each party is answerable for</span>
+</h2>
+<p class="intro">
+  <span class="es">Ordenado por persona, porque la pregunta siempre es «¿y yo qué riesgo
+    corro?».</span>
+  <span class="en">Organised by person, because the question is always “and what is my exposure?”.</span>
+</p>
+
+<!-- A -->
+<div class="parte">
+  <h3>
+    <span class="es">A. Quien firma el assessment</span><span class="en">A. Whoever signs the assessment</span>
+    <span class="rol">Lead Analyst · BCBA</span>
+  </h3>
+  <ul class="riesgos">
+    <li>
+      <p class="afirma">
+        <span class="es">Firmar es obligatorio, y lo es también para el padre o tutor.</span>
+        <span class="en">The signature is mandatory, and so is the parent's or guardian's.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«The behavior assessment and behavior plan must be signed by the
+        Lead Analyst and the recipient's parent or guardian.»
+        <span class="cita">Coverage Policy §6.2.2</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">La firma hace presumir que conocías lo que el documento dice. Es la pieza
+          más dura de todo este documento.</span>
+        <span class="en">The signature creates a presumption that you knew what the document says.
+          This is the hardest item on this page.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Proof that a claim was submitted to the agency or its fiscal agent
+        which contained a false statement or a false representation of a material fact, by
+        commission or omission, unless satisfactorily explained, <strong>gives rise to an inference
+        that the person whose signature appears as the provider's authorizing signature on the
+        claim form</strong>… had knowledge of the false statement or false representation.»
+        <span class="cita">Fla. Stat. § 409.920(6)</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">La inferencia es rebatible —«unless satisfactorily explained»— pero
+          invierte quién tiene que explicar. Esto es exactamente lo contrario de «quien tiene la
+          pluma no es quien corre el riesgo».</span>
+        <span class="en">The inference is rebuttable — “unless satisfactorily explained” — but it
+          flips who has to do the explaining. This is the exact opposite of “the person with the
+          pen is not the person with the risk”.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">El estatuto de sanciones no habla solo del proveedor que factura: alcanza
+          a <em>quien ordenó, autorizó o prescribió</em>.</span>
+        <span class="en">The sanctions statute does not speak only of the billing provider: it
+          reaches <em>whoever ordered, authorized, or prescribed</em>.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«The provider <strong>or person who ordered, authorized, or
+        prescribed</strong> the care, services, or supplies has furnished, or ordered or authorized
+        the furnishing of, goods or services to a recipient which are inappropriate, unnecessary,
+        excessive, or harmful to the recipient or are of inferior quality.»
+        <span class="cita">§ 409.913(15)(f)</span></blockquote>
+      <blockquote class="fuente">«The provider or a person who ordered, authorized, or prescribed the
+        goods or services is found liable for negligent practice resulting in death or injury to the
+        provider's patient.»
+        <span class="cita">§ 409.913(15)(m)</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">Nótese que «harmful» es solo una de cuatro alternativas. Basta
+          «inappropriate», «unnecessary» o «excessive»: no hace falta que el cliente haya sufrido
+          un daño.</span>
+        <span class="en">Note that “harmful” is only one of four alternatives. “Inappropriate”,
+          “unnecessary” or “excessive” is enough: no harm to the client is required.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y cada instancia cuenta por separado, juzgada por un par.</span>
+        <span class="en">And each instance counts separately, judged by a peer.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«…each instance of furnishing a Medicaid recipient goods or
+        professional services that are inappropriate or of inferior quality <strong>as determined by
+        competent peer judgment</strong>… is considered a separate violation.»
+        <span class="cita">§ 409.913(16)(c)</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">En análisis de conducta, la necesidad médica la puede determinar un BCBA
+          de nivel doctoral. Es un reconocimiento poco conocido —y la otra cara de la
+          responsabilidad.</span>
+        <span class="en">For behavior analysis, medical necessity may be determined by a
+          doctoral-level BCBA. A little-known recognition — and the other face of the
+          responsibility.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Determinations of medical necessity must be made by a licensed
+        physician employed by or under contract with the agency, except for behavior analysis
+        services, which may be determined by either a licensed physician or a doctoral-level
+        board-certified behavior analyst.»
+        <span class="cita">§ 409.913(1)(d)</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y por el lado ético: responder de lo propio, y corregir lo inexacto en
+          cuanto se detecta.</span>
+        <span class="en">And ethically: being accountable for your own work, and correcting
+          inaccuracies as soon as you find them.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Behavior analysts are accountable for their actions and
+        professional services… When errors occur… behavior analysts take all appropriate actions to
+        directly address them, first in the best interest of clients.»
+        <span class="cita">BACB Ethics Code 1.03 Accountability</span></blockquote>
+      <blockquote class="fuente">«If inaccuracies in reporting or billing are discovered, they inform
+        all relevant parties… correct the inaccuracy in a timely manner, and document all actions
+        taken in this circumstance and the eventual outcomes.»
+        <span class="cita">BACB 2.06 Accuracy in Service Billing and Reporting</span></blockquote>
+      <blockquote class="fuente">«Behavior analysts provide services only after defining and
+        documenting their professional role with relevant parties in writing.»
+        <span class="cita">BACB 1.04 Practicing within a Defined Role</span></blockquote>
+    </li>
+  </ul>
+</div>
+
+<!-- B -->
+<div class="parte">
+  <h3>
+    <span class="es">B. El proveedor inscrito y el dueño de la agencia</span><span class="en">B. The enrolled provider and the agency owner</span>
+    <span class="rol">Medicaid provider</span>
+  </h3>
+  <ul class="riesgos">
+    <li>
+      <p class="afirma">
+        <span class="es">Presentar una reclamación conlleva un <em>deber afirmativo</em>: no basta
+          no haber mentido.</span>
+        <span class="en">Presenting a claim carries an <em>affirmative duty</em>: not having lied is
+          not enough.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«When presenting a claim for payment under the Medicaid program, a
+        provider has an <strong>affirmative duty</strong> to supervise the provision of, and be
+        responsible for, goods and services claimed to have been provided, to supervise and be
+        responsible for preparation and submission of the claim, and to present a claim that is true
+        and accurate…»
+        <span class="cita">§ 409.913(7)</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y el estándar documental está invertido a propósito: sin documentación
+          completa, el servicio <strong>es</strong> excesivo o no necesario. No hay presunción a
+          favor.</span>
+        <span class="en">And the documentation standard is deliberately inverted: without full
+          documentation, the service <strong>is</strong> excessive or not medically necessary. There
+          is no presumption in your favour.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Are documented by records made at the time the goods or services
+        were provided, demonstrating the medical necessity for the goods or services rendered.
+        <strong>Medicaid goods or services are excessive or not medically necessary unless both the
+        medical basis and the specific need for them are fully and properly documented</strong> in
+        the recipient's medical record. The agency shall deny payment or require repayment for goods
+        or services that are not presented as required in this subsection.»
+        <span class="cita">§ 409.913(7)(f)</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">Esta es la frase que sostiene todo el auditor. «Both the medical basis
+          <em>and</em> the specific need»: las dos cosas, no una.</span>
+        <span class="en">This is the sentence the whole auditor rests on. “Both the medical basis
+          <em>and</em> the specific need”: both, not one.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Cinco años de conservación, y la agencia entra en horario normal.</span>
+        <span class="en">Five years of retention, and the agency may come in during business hours.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«A Medicaid provider shall retain medical, professional, financial,
+        and business records pertaining to services and goods furnished to a Medicaid recipient and
+        billed to Medicaid for a period of <strong>5 years</strong> after the date of furnishing such
+        services or goods… which must be made available during normal business hours.»
+        <span class="cita">§ 409.913(9)</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">El dueño responde de lo que hicieron otros si participó o lo
+          <em>consintió</em>. Y basta un 5 % de propiedad para quedar dentro.</span>
+        <span class="en">The owner answers for what others did if they took part or
+          <em>acquiesced</em>. A 5% ownership interest is enough to be inside.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«A provider is subject to sanctions for violations of this
+        subsection as the result of actions or inactions of the provider, or actions or inactions of
+        any principal, officer, director, agent, managing employee, or affiliated person of the
+        provider, or any partner or shareholder having an ownership interest in the provider equal
+        to <strong>5 percent or greater, in which the provider participated or acquiesced</strong>.»
+        <span class="cita">§ 409.913(15), párrafo final</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">«Acquiesced» —consentir, dejar pasar— es la palabra que convierte «yo no
+          lo sabía, lo redactó el analista» en una posición incómoda para el dueño que sabía que sus
+          assessments salían sin revisar.</span>
+        <span class="en">“Acquiesced” — to let it pass — is the word that turns “I didn't know, the
+          analyst wrote it” into an uncomfortable position for an owner who knew assessments went
+          out unreviewed.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y si pierde, paga también la investigación.</span>
+        <span class="en">And if they lose, they pay for the investigation too.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«…the agency or contractor is entitled to recover any and all
+        investigative and legal costs incurred as a result of such audit, investigation, or
+        enforcement action… including any expert witness costs and attorney fees incurred on behalf
+        of the agency… if the agency's findings were not contested by the provider or, if contested,
+        the agency ultimately prevailed.»
+        <span class="cita">§ 409.913(23)(a)</span></blockquote>
+    </li>
+  </ul>
+</div>
+
+<!-- C -->
+<div class="parte">
+  <h3>
+    <span class="es">C. El supervisor de BCaBAs y RBTs</span><span class="en">C. The supervisor of BCaBAs and RBTs</span>
+    <span class="rol">Supervisión</span>
+  </h3>
+  <ul class="riesgos">
+    <li>
+      <p class="afirma">
+        <span class="es">Responde de la actividad profesional de sus supervisados, no solo de su
+          propia supervisión.</span>
+        <span class="en">Answerable for the professional activity of their supervisees, not only for
+          their own supervising.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Behavior analysts are accountable for their supervisory practices.
+        They are <strong>also accountable for the professional activities</strong> (e.g., client
+        services, supervision, training, research activity, public statements) <strong>of their
+        supervisees or trainees</strong> that occur as part of the supervisory relationship.»
+        <span class="cita">BACB 4.04 Accountability in Supervision</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Siete años de documentación de supervisión: <em>dos más</em> que los cinco
+          de Medicaid.</span>
+        <span class="en">Seven years of supervision documentation: <em>two more</em> than Medicaid's
+          five.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«They retain their supervision documentation for <strong>at least 7
+        years</strong> and as otherwise required by law and other relevant parties and instruct their
+        supervisees or trainees to do the same.»
+        <span class="cita">BACB 4.05 Maintaining Supervision Documentation</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">El nombre del supervisor va <em>dentro</em> del documento: es un elemento
+          obligatorio del plan.</span>
+        <span class="en">The supervisor's name goes <em>inside</em> the document: it is a mandatory
+          element of the plan.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Supervision plan, including name(s) of authorized supervisor(s)»
+        <span class="cita">Coverage Policy §6.2.2</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y el estándar al que remite Florida es el de <strong>CASP</strong>, no el
+          del BACB.</span>
+        <span class="en">And the standard Florida points to is <strong>CASP's</strong>, not the
+          BACB's.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Florida Medicaid requires supervision of BCaBAs and RBTs in
+        accordance with current practice standards as published by the <strong>Council of Autism
+        Service Providers</strong>, and specified in the supervision plan of the approved behavior
+        plan.»
+        <span class="cita">Coverage Policy §4.2.3, completo</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es"><strong>Corrección de este proyecto:</strong> el porcentaje de supervisión
+          que circula como «del BACB» no está en el código de ética del BACB. Se buscó en el
+          documento completo y no aparece ningún porcentaje. Si ese número existe, está en CASP, y
+          sigue <span class="ins ins-n">no verificado</span>.</span>
+        <span class="en"><strong>A correction to this project:</strong> the supervision percentage
+          that circulates as “the BACB's” is not in the BACB ethics code. The whole document was
+          searched and contains no percentage at all. If that figure exists, it is CASP's, and it
+          remains <span class="ins ins-n">unverified</span>.</span>
+      </p>
+    </li>
+  </ul>
+</div>
+
+<!-- D -->
+<div class="parte">
+  <h3>
+    <span class="es">D. Quien redacta y no firma</span><span class="en">D. Whoever drafts and does not sign</span>
+    <span class="rol">BCaBA · analista · redactor</span>
+  </h3>
+  <ul class="riesgos">
+    <li>
+      <p class="afirma">
+        <span class="es">El código del BACB obliga por ser certificado, no por firmar.</span>
+        <span class="en">The BACB code binds you because you are certified, not because you signed.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Behavior analysts are truthful and arrange the professional
+        environment to promote truthful behavior in others. They <strong>do not create professional
+        situations that result in others engaging in behavior that is fraudulent or illegal</strong>
+        or that violates the Code.»
+        <span class="cita">BACB 1.01 Being Truthful</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">Leído al revés, esa segunda frase es incómoda para quien entrega a su
+          supervisor un borrador que sabe flojo para que lo firme.</span>
+        <span class="en">Read the other way round, that second sentence is uncomfortable for anyone
+          who hands a supervisor a draft they know is weak, for signature.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y el estatuto penal alcanza a quien «ayuda e induce», no solo a quien
+          presenta.</span>
+        <span class="en">And the criminal statute reaches whoever “aids and abets”, not only
+          whoever submits.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Knowingly make, cause to be made, or <strong>aid and abet in the
+        making of</strong> any false statement or false representation of a material fact, by
+        commission or omission, in any claim submitted to the agency or its fiscal agent or a
+        managed care plan for payment.»
+        <span class="cita">§ 409.920(2)(a)1</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">Con la salvedad de la tabla de arriba: la vía penal exige «knowingly» en
+          su sentido fuerte. El descuido no llega ahí.</span>
+        <span class="en">With the caveat from the table above: the criminal route demands
+          “knowingly” in its strong sense. Carelessness does not get there.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Lo que <em>no</em> puedo afirmar: que el redactor que no firma ni ordena ni
+          autoriza queda fuera del § 409.913.</span>
+        <span class="en">What I <em>cannot</em> assert: that a drafter who neither signs nor orders
+          nor authorizes falls outside § 409.913.</span>
+        <span class="ins ins-c">lectura</span>
+      </p>
+      <p style="font-size:.93rem; color:var(--suave); margin:4px 0 0">
+        <span class="es">El estatuto nombra al proveedor y a «quien ordenó, autorizó o prescribió».
+          Un redactor sin firma parece caer fuera de esa lista, pero eso es mi lectura del texto, no
+          una resolución ni una cita. Para una respuesta firme hace falta un abogado de Florida.</span>
+        <span class="en">The statute names the provider and “the person who ordered, authorized, or
+          prescribed”. An unsigned drafter appears to fall outside that list, but that is my reading
+          of the text, not a holding and not a quotation. A firm answer needs a Florida lawyer.</span>
+      </p>
+    </li>
+  </ul>
+</div>
+
+<!-- E -->
+<div class="parte">
+  <h3>
+    <span class="es">E. El plan de salud que aprueba</span><span class="en">E. The health plan that approves</span>
+    <span class="rol">Managed care · Molina</span>
+  </h3>
+  <ul class="riesgos">
+    <li>
+      <p class="afirma">
+        <span class="es">Las reclamaciones a un plan de atención administrada están expresamente
+          dentro del estatuto penal.</span>
+        <span class="en">Claims to a managed care plan are expressly inside the criminal statute.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«…in any claim submitted to the agency or its fiscal agent
+        <strong>or a managed care plan</strong> for payment.»
+        <span class="cita">§ 409.920(2)(a)1; definición en § 409.920(1)(e)</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y la autorización previa con información materialmente falsa es, ella
+          misma, causal de sanción.</span>
+        <span class="en">And a prior authorization request containing materially false information
+          is itself a ground for sanction.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«…has submitted or caused to be submitted a Medicaid provider
+        enrollment application, <strong>a request for prior authorization for Medicaid services</strong>,
+        a drug exception request, or a Medicaid cost report that contains materially false or
+        incorrect information.»
+        <span class="cita">§ 409.913(15)(i)</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">Y esa causal tiene su propia multa, más alta: hasta
+          <span class="nowrap">$10.000</span> — § 409.913(16)(e).</span>
+        <span class="en">And that ground carries its own, higher fine: up to
+          <span class="nowrap">$10,000</span> — § 409.913(16)(e).</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Que el plan haya aprobado <strong>no</strong> es un puerto seguro.</span>
+        <span class="en">The plan's approval is <strong>not</strong> a safe harbour.</span>
+        <span class="ins ins-c">lectura</span>
+      </p>
+      <p style="font-size:.93rem; color:var(--suave); margin:4px 0 0">
+        <span class="es">Lectura de tres textos verificados: § 409.913(7)(f) ordena a la agencia
+          «deny payment <em>or require repayment</em>»; § 409.913(15)(i) convierte la propia
+          solicitud de autorización en causal; y § 409.920(3) dice que devolver el dinero no es
+          defensa penal. La aprobación abre el pago, no lo cierra.</span>
+        <span class="en">A reading of three verified texts: § 409.913(7)(f) directs the agency to
+          “deny payment <em>or require repayment</em>”; § 409.913(15)(i) makes the authorization
+          request itself a ground; and § 409.920(3) says repaying is no criminal defense. Approval
+          opens the payment; it does not close it.</span>
+      </p>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Lo específico de Molina queda fuera de este documento.</span>
+        <span class="en">Molina's own requirements are outside this document.</span>
+        <span class="ins ins-n">no verificado</span>
+      </p>
+      <p style="font-size:.93rem; color:var(--suave); margin:4px 0 0">
+        <span class="es">No tengo delante la guía de referencia rápida ni la política clínica de
+          Molina. <strong>No repetir ningún requisito «de Molina» sin el documento abierto.</strong>
+          Lo de arriba es ley de Florida, aplicable a cualquier plan.</span>
+        <span class="en">I do not have Molina's quick reference guide or clinical policy in front of
+          me. <strong>Do not repeat any “Molina requirement” without the document open.</strong>
+          The above is Florida law, applicable to any plan.</span>
+      </p>
+    </li>
+  </ul>
+</div>
+
+<!-- F -->
+<div class="parte">
+  <h3>
+    <span class="es">F. El cliente, y su padre o tutor</span><span class="en">F. The client, and their parent or guardian</span>
+    <span class="rol">Derechos</span>
+  </h3>
+  <ul class="riesgos">
+    <li>
+      <p class="afirma">
+        <span class="es">Derecho a copia de <em>toda</em> la documentación y los datos.</span>
+        <span class="en">A right to copies of <em>all</em> service documentation and data.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«…behavior analysts ensure that the parent or legally authorized
+        representative is informed of the rationale for and scope of services to be provided, as well
+        as <strong>their right to receive copies of all service documentation and data</strong>.»
+        <span class="cita">BACB 3.09</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Consentimiento informado y, cuando corresponda, <strong>asentimiento del
+          cliente</strong>. Esto es lo que el auditor reclama y falta casi siempre.</span>
+        <span class="en">Informed consent and, where applicable, <strong>the client's assent</strong>.
+          This is what the auditor flags and what is almost always missing.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«They are responsible for explaining, obtaining, reobtaining, and
+        documenting required informed consent. They are responsible for <strong>obtaining assent from
+        clients when applicable</strong>.»
+        <span class="cita">BACB 2.11 Obtaining Informed Consent</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Derecho a saber desde el principio cuándo termina el servicio.</span>
+        <span class="en">A right to know from the start when the service ends.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«Before providing services, they clearly describe the scope of
+        services and <strong>specify the conditions under which services will end</strong>.»
+        <span class="cita">BACB 2.08 Communicating About Services</span></blockquote>
+      <blockquote class="fuente">«Behavior analysts include the circumstances for discontinuing
+        services in their service agreement… Behavior analysts provide the client and/or relevant
+        stakeholders with a written plan for discontinuing services, document acknowledgment of the
+        plan, review the plan throughout the discharge process, and document all steps taken.»
+        <span class="cita">BACB 3.15 Appropriately Discontinuing Services</span></blockquote>
+    </li>
+    <li>
+      <p class="afirma">
+        <span class="es">Y frente a lo restrictivo, una barrera de tres condiciones.</span>
+        <span class="en">And against restrictive procedures, a three-condition barrier.</span>
+        <span class="ins ins-v">verificado</span>
+      </p>
+      <blockquote class="fuente">«They recommend and implement restrictive or punishment-based
+        procedures <strong>only after demonstrating that desired results have not been obtained using
+        less intrusive means</strong>, or when it is determined by an existing intervention team that
+        the risk of harm to the client outweighs the risk associated with the behavior-change
+        intervention. When recommending and implementing restrictive or punishment-based procedures,
+        behavior analysts <strong>comply with any required review processes</strong> (e.g., a human
+        rights review committee). Behavior analysts must <strong>continually evaluate and document the
+        effectiveness</strong> of restrictive or punishment-based procedures and modify or discontinue
+        the behavior-change intervention in a timely manner if it is ineffective.»
+        <span class="cita">BACB 2.15 Minimizing Risk of Behavior-Change Interventions</span></blockquote>
+      <p style="font-size:.93rem; color:var(--suave); margin:8px 0 0">
+        <span class="es">Y el estándar previo exige que la intervención se base en los resultados
+          de la evaluación y <em>priorice el reforzamiento positivo</em> — BACB 2.14(3) y (4). Es la
+          base de la regla de congruencia por función del auditor.</span>
+        <span class="en">And the preceding standard requires interventions to be based on assessment
+          results and to <em>prioritize positive reinforcement</em> — BACB 2.14(3) and (4). This is
+          the basis of the auditor's function-congruence rule.</span>
+      </p>
+    </li>
+  </ul>
+</div>
+
+<!-- ════════════════════════ 4 ════════════════════════ -->
+<h2><span class="num">4</span>
+  <span class="es">Seis frases que se oyen, y qué texto las responde</span>
+  <span class="en">Six things people say, and the text that answers them</span>
+</h2>
+<p class="intro">
+  <span class="es">Esta sección es la práctica: la frase tal como se dice, y la cita con la que se
+    responde sin discutir de opiniones.</span>
+  <span class="en">This section is the practical one: the sentence as people say it, and the
+    citation that answers it without trading opinions.</span>
+</p>
+
+<div class="mito">
+  <div class="dicho"><span class="es">El seguro lo aprobó, así que está bien.</span><span class="en">The insurer approved it, so it's fine.</span></div>
+  <div class="respuesta">
+    <p>
+      <span class="es">La aprobación autoriza el pago; no declara el servicio documentado. La misma
+        subsección que exige la documentación ordena a la agencia <em>exigir la devolución</em>, en
+        pasado, de lo ya pagado.</span>
+      <span class="en">Approval authorizes payment; it does not certify that the service was
+        documented. The very subsection requiring documentation directs the agency to
+        <em>require repayment</em> of what has already been paid.</span>
+    </p>
+    <blockquote class="fuente">«The agency shall <strong>deny payment or require repayment</strong>
+      for goods or services that are not presented as required in this subsection.»
+      <span class="cita">§ 409.913(7)(f) <span class="ins ins-v">verificado</span></span></blockquote>
+    <p>
+      <span class="es">Y la solicitud de autorización no es terreno neutral: si lleva información
+        materialmente falsa, es ella misma causal de sanción, con multa de hasta
+        <span class="nowrap">$10.000</span>.</span>
+      <span class="en">And the authorization request is not neutral ground: if it carries materially
+        false information, it is itself a ground for sanction, with a fine up to
+        <span class="nowrap">$10,000</span>.</span>
+      <span class="cita">§ 409.913(15)(i), (16)(e)</span>
+    </p>
+  </div>
+</div>
+
+<div class="mito">
+  <div class="dicho"><span class="es">Si me auditan, arreglo el documento.</span><span class="en">If they audit me, I'll fix the document.</span></div>
+  <div class="respuesta">
+    <p>
+      <span class="es"><strong>Esta es la más importante de las seis</strong>, y la razón por la que
+        un auditor sirve <em>antes</em> de enviar y no después. No se puede.</span>
+      <span class="en"><strong>This is the most important of the six</strong>, and the reason an
+        auditor is useful <em>before</em> submission and not after. You cannot.</span>
+    </p>
+    <blockquote class="fuente">«A provider <strong>may not present records to contest an overpayment
+      or sanction unless such records are contemporaneous</strong> and, if requested during the audit
+      process, were furnished to the agency or its agent upon request.»
+      <span class="cita">§ 409.913(22) <span class="ins ins-v">verificado</span></span></blockquote>
+    <blockquote class="fuente">«The agency's determination must be based solely upon information
+      available to it before issuance of the audit report and, in the case of documentation obtained
+      to substantiate claims for Medicaid reimbursement, <strong>based solely upon contemporaneous
+      records</strong>.»
+      <span class="cita">§ 409.913(21) <span class="ins ins-v">verificado</span></span></blockquote>
+    <p>
+      <span class="es">El único margen son adiciones hechas <em>antes</em> de la notificación de la
+        auditoría, pertinentes a la nota, y sobre una nota que sí fue contemporánea
+        — § 409.913(22). Un documento reescrito después no entra como prueba.</span>
+      <span class="en">The only margin is addenda made <em>before</em> notice of the audit, germane
+        to the note, on a note that was itself contemporaneous — § 409.913(22). A document rewritten
+        afterwards does not come in as evidence.</span>
+    </p>
+  </div>
+</div>
+
+<div class="mito">
+  <div class="dicho"><span class="es">Yo solo lo redacto; el riesgo es de la agencia.</span><span class="en">I only draft it; the risk is the agency's.</span></div>
+  <div class="respuesta">
+    <p>
+      <span class="es">Tres textos lo contradicen, y uno de ellos apunta precisamente a la
+        firma.</span>
+      <span class="en">Three texts contradict this, and one of them points precisely at the
+        signature.</span>
+    </p>
+    <blockquote class="fuente">«…gives rise to an inference that <strong>the person whose signature
+      appears as the provider's authorizing signature</strong> on the claim form… had knowledge of the
+      false statement or false representation.»
+      <span class="cita">§ 409.920(6) <span class="ins ins-v">verificado</span></span></blockquote>
+    <blockquote class="fuente">«The provider <strong>or person who ordered, authorized, or
+      prescribed</strong>…»
+      <span class="cita">§ 409.913(15)(f) y (m) <span class="ins ins-v">verificado</span></span></blockquote>
+    <blockquote class="fuente">«They are also accountable for the professional activities… of their
+      supervisees or trainees…»
+      <span class="cita">BACB 4.04 <span class="ins ins-v">verificado</span></span></blockquote>
+  </div>
+</div>
+
+<div class="mito">
+  <div class="dicho"><span class="es">Esto es cuestión de calidad clínica, no de ley.</span><span class="en">This is about clinical quality, not law.</span></div>
+  <div class="respuesta">
+    <p>
+      <span class="es">La política de cobertura está incorporada por referencia en la Regla
+        59G-4.125, y el estatuto hace sancionable incumplir una publicación así incorporada. Es la
+        cadena de la sección 1.</span>
+      <span class="en">The coverage policy is incorporated by reference into Rule 59G-4.125, and the
+        statute makes non-compliance with a publication so adopted a ground for sanction. That is the
+        chain in section 1.</span>
+      <span class="cita">Coverage Policy, portada + § 409.913(15)(e) <span class="ins ins-v">verificado</span></span>
+    </p>
+    <p>
+      <span class="es">Dicho de otro modo: a los nueve elementos por meta del §6.2.2 se llega por
+        la vía de la norma, no por la del gusto profesional.</span>
+      <span class="en">Put differently: the nine per-goal elements of §6.2.2 arrive by way of the
+        rule, not of professional taste.</span>
+    </p>
+  </div>
+</div>
+
+<div class="mito">
+  <div class="dicho"><span class="es">No hubo ningún daño, así que no hay problema.</span><span class="en">Nobody was harmed, so there's no problem.</span></div>
+  <div class="respuesta">
+    <p>
+      <span class="es">«Harmful» es la cuarta de cuatro alternativas, no un requisito. Basta
+        «inappropriate», «unnecessary» o «excessive».</span>
+      <span class="en">“Harmful” is the fourth of four alternatives, not a requirement.
+        “Inappropriate”, “unnecessary” or “excessive” is enough.</span>
+    </p>
+    <blockquote class="fuente">«…goods or services to a recipient which are <strong>inappropriate,
+      unnecessary, excessive, or harmful</strong> to the recipient or are of inferior quality.»
+      <span class="cita">§ 409.913(15)(f) <span class="ins ins-v">verificado</span></span></blockquote>
+    <p>
+      <span class="es">Y cada instancia cuenta por separado, «as determined by competent peer
+        judgment» — § 409.913(16)(c). Quien juzga es un par, no un auditor administrativo.</span>
+      <span class="en">And each instance counts separately, “as determined by competent peer
+        judgment” — § 409.913(16)(c). The judge is a peer, not a clerk.</span>
+    </p>
+  </div>
+</div>
+
+<div class="mito">
+  <div class="dicho"><span class="es">Si hay lío, devuelvo el dinero y se acaba.</span><span class="en">If there's trouble, I'll pay it back and that's the end of it.</span></div>
+  <div class="respuesta">
+    <blockquote class="fuente">«The repayment of Medicaid payments wrongfully obtained, or the offer
+      or endeavor to repay Medicaid funds wrongfully obtained, <strong>does not constitute a defense
+      to, or a ground for dismissal of, criminal charges</strong> brought under this section.»
+      <span class="cita">§ 409.920(3) <span class="ins ins-v">verificado</span></span></blockquote>
+    <p>
+      <span class="es">Donde sí sirve adelantarse es en la vía civil: autodenunciar en 30 días y
+        cooperar puede bajar el triple del daño al doble — § 68.082(3). Es una rebaja, no un
+        cierre.</span>
+      <span class="en">Where getting ahead of it does help is the civil route: self-disclosure within
+        30 days plus full cooperation can reduce treble damages to double — § 68.082(3). That is a
+        discount, not a closure.</span>
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════ 5 ════════════════════════ -->
+<h2><span class="num">5</span>
+  <span class="es">Lo que no pude verificar</span>
+  <span class="en">What I could not verify</span>
+</h2>
+<p class="intro">
+  <span class="es">La mitad del valor de una página así es decir dónde están los huecos. Nada de lo
+    que sigue debe repetirse como requisito.</span>
+  <span class="en">Half the value of a page like this is saying where the gaps are. Nothing below
+    should be repeated as a requirement.</span>
+</p>
+
+<div class="tabla-env">
+<table>
+  <thead><tr>
+    <th><span class="es">Fuente</span><span class="en">Source</span></th>
+    <th><span class="es">Por qué no</span><span class="en">Why not</span></th>
+    <th><span class="es">Qué queda en el aire</span><span class="en">What is left open</span></th>
+  </tr></thead>
+  <tbody>
+    <tr>
+      <td>CASP — <em>practice standards</em></td>
+      <td><span class="es">No descargada en esta sesión.</span><span class="en">Not retrieved in this session.</span></td>
+      <td><span class="es">El porcentaje de supervisión de BCaBA y RBT, al que la política §4.2.3 remite expresamente.</span>
+          <span class="en">The BCaBA/RBT supervision percentage, which policy §4.2.3 expressly points to.</span></td>
+    </tr>
+    <tr>
+      <td>Regla 59G-9.070, F.A.C.</td>
+      <td><span class="es"><code>flrules.org</code> responde 403 a descargas automáticas; hay que abrirla a mano.</span>
+          <span class="en"><code>flrules.org</code> returns 403 to automated requests; it must be opened by hand.</span></td>
+      <td><span class="es">La escala detallada de sanciones. Las del <em>estatuto</em> sí están verificadas arriba.</span>
+          <span class="en">The detailed sanction schedule. The <em>statutory</em> ones are verified above.</span></td>
+    </tr>
+    <tr>
+      <td>Regla 59G-1.010, F.A.C.</td>
+      <td><span class="es">No descargada.</span><span class="en">Not retrieved.</span></td>
+      <td><span class="es">La definición de necesidad médica que la política §4.2.4 cita para el alta.</span>
+          <span class="en">The medical necessity definition policy §4.2.4 cites for discharge.</span></td>
+    </tr>
+    <tr>
+      <td>Molina Healthcare of Florida</td>
+      <td><span class="es">Guía de referencia y política clínica no disponibles aquí.</span>
+          <span class="en">Reference guide and clinical policy not available here.</span></td>
+      <td><span class="es">Todo requisito específico de Molina. <strong>No afirmar ninguno.</strong></span>
+          <span class="en">Every Molina-specific requirement. <strong>Assert none.</strong></span></td>
+    </tr>
+    <tr>
+      <td><span class="es">Licencia estatal de Florida</span><span class="en">Florida state licensure</span></td>
+      <td><span class="es">Se verificó § 393.17: la APD puede certificar analistas y <em>debe reconocer</em> la certificación del BACB. <strong>No</strong> se verificó que no exista además una licencia del Department of Health.</span>
+          <span class="en">§ 393.17 verified: APD may certify analysts and <em>shall recognize</em> BACB certification. It was <strong>not</strong> verified that no Department of Health licence also exists.</span></td>
+      <td><span class="es">Cualquier frase sobre «licencia estatal». Decir solo lo que § 393.17 dice.</span>
+          <span class="en">Any sentence about “state licence”. Say only what § 393.17 says.</span></td>
+    </tr>
+    <tr>
+      <td><span class="es">Vía federal</span><span class="en">Federal route</span></td>
+      <td><span class="es">31 U.S.C. § 3729 y 42 U.S.C. § 1320a-7k(d) no descargados.</span>
+          <span class="en">31 U.S.C. § 3729 and 42 U.S.C. § 1320a-7k(d) not retrieved.</span></td>
+      <td><span class="es">El <em>False Claims Act</em> federal y el plazo federal de 60 días para reportar sobrepagos. La vía estatal (§ 68.082) sí está verificada.</span>
+          <span class="en">The federal False Claims Act and the federal 60-day overpayment report deadline. The state route (§ 68.082) is verified.</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<footer class="pie">
+  <p>
+    <span class="es"><strong>Fuentes.</strong> Florida Statutes 2025, §§ 68.082, 393.17, 409.913 y
+      409.920, de <code>flsenate.gov</code>. <em>Florida Medicaid Behavior Analysis Services Coverage
+      Policy</em>, diciembre de 2024, incorporada por referencia en la Regla 59G-4.125 F.A.C., de
+      <code>ahca.myflorida.com</code>. <em>Ethics Code for Behavior Analysts</em>, BACB, edición
+      2020 actualizada en 08/2024, vigente desde el 1 de enero de 2022, de <code>bacb.com</code>.
+      Todas consultadas el 3 de diciembre de 2026. Las URL exactas y las huellas SHA-256 de cada
+      archivo están en <code>FUENTES_PRIMARIAS.md</code>, en este mismo repositorio.</span>
+    <span class="en"><strong>Sources.</strong> Florida Statutes 2025, §§ 68.082, 393.17, 409.913 and
+      409.920, from <code>flsenate.gov</code>. <em>Florida Medicaid Behavior Analysis Services
+      Coverage Policy</em>, December 2024, incorporated by reference in Rule 59G-4.125 F.A.C., from
+      <code>ahca.myflorida.com</code>. <em>Ethics Code for Behavior Analysts</em>, BACB, 2020
+      edition updated 08/2024, effective 1 January 2022, from <code>bacb.com</code>. All retrieved
+      3 December 2026. Exact URLs and SHA-256 fingerprints for each file are in
+      <code>FUENTES_PRIMARIAS.md</code>, in this repository.</span>
+  </p>
+  <p>
+    <span class="es"><strong>Sobre la numeración del BACB.</strong> La edición de 2020 actualizada
+      en 08/2024 sustituye al código de 2014 y <em>no</em> comparte su numeración. Al citar un
+      estándar, decir la edición.</span>
+    <span class="en"><strong>On BACB numbering.</strong> The 2020 edition updated 08/2024 replaces
+      the 2014 code and does <em>not</em> share its numbering. When citing a standard, name the
+      edition.</span>
+  </p>
+  <p>
+    <span class="es">Documento de referencia interna del proyecto del auditor. No forma parte de la
+      aplicación y no contiene información de ningún cliente. No es asesoría legal.</span>
+    <span class="en">Internal reference document for the auditor project. Not part of the
+      application and contains no client information. Not legal advice.</span>
+  </p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var cuerpo=document.body, botones=[].slice.call(document.querySelectorAll('.barra button'));
+  var GUARDA='auditor_idioma_responsabilidad';
+  function pon(l){
+    cuerpo.setAttribute('data-idioma',l);
+    document.documentElement.lang = (l==='en') ? 'en' : 'es';
+    botones.forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lang===l)); });
+    try{ localStorage.setItem(GUARDA,l); }catch(e){}
+  }
+  botones.forEach(function(b){ b.addEventListener('click',function(){ pon(b.dataset.lang); }); });
+  var previo=null;
+  try{ previo=localStorage.getItem(GUARDA); }catch(e){}
+  if(previo==='es'||previo==='en'||previo==='ambos') pon(previo);
+})();
+</script>
+</body>
+</html>
