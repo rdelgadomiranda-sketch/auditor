@@ -784,3 +784,77 @@ Las dos cosas no pueden ser verdad a la vez, y de eso depende el arreglo:
 - **Si NO cumple** → el hallazgo es correcto en el fondo pero equivocado en la forma, el patrón es demasiado permisivo para los tres documentos, y hace falta un mensaje distinto: «se administró el Parent/Caregiver Form; la sección 4.2.1 exige el Comprehensive Parent Interview Form».
 
 **Lo que no se sabe y no se debe inventar:** el Vineland-3 publica el Interview Form y el Parent/Caregiver Form como formularios distintos (entrevista semiestructurada frente a cuestionario de puntuación), y la política nombra el Interview Form. Pero el texto de la política **no dice** si Florida acepta el otro en la práctica, y eso es justo lo que decide la respuesta. Lo resuelve la experiencia de Rolando sobre qué le han aprobado y qué le han devuelto, no una búsqueda más.
+
+### La atribución del 10 % de supervisión no se sostiene en sus dos fuentes (abierto, decisión de Rolando)
+
+Salió al reunir las fuentes primarias para `RESPONSABILIDAD_LEGAL.html` (3 dic. 2026). **No se tocó
+ninguna regla**: §6 manda consultar antes de alterar reglas clínicas, y esta lo es.
+
+La regla `SUPERVISION_10PCT` afirma hoy, en su `description`:
+
+> «BACB guidelines **and Florida Medicaid** require that the supervising BCBA provides a minimum of
+> 10% of the RBT's total direct service hours per month.»
+
+Y el `suggestedRewrite` cierra con «in accordance with BACB guidelines».
+
+**Lo que dicen las dos fuentes citadas, verificado contra el texto primario:**
+
+| Fuente | Qué dice realmente |
+|---|---|
+| **BACB Ethics Code** (ed. 2020, act. 08/2024) | Nada. Se buscó `[0-9]{1,3}\s?(percent\|%)` en el documento completo: **cero resultados**. El código no fija ningún porcentaje de supervisión. 4.03 *Supervisory Volume* habla de volumen, no de porcentaje, y remite a «BACB rules, licensure requirements, funder and organization policies». |
+| **Florida Medicaid Coverage Policy** | §4.2.3, completo: «Florida Medicaid requires supervision of BCaBAs and RBTs in accordance with current practice standards as published by the **Council of Autism Service Providers**, and specified in the supervision plan of the approved behavior plan.» No da porcentaje: **remite a CASP**. |
+
+O sea: el número puede ser correcto, pero **las dos atribuciones que la regla hace son las dos
+equivocadas**. Si el 10 % existe, es de CASP, y sigue `NO VERIFICADO` — las *practice standards* de
+CASP no se descargaron en esta sesión.
+
+Esto es el mismo patrón que ya corrigió una vez el proyecto (§1 de este documento: el texto sugerido
+atribuía el 10 % a «Sunshine Health requirements» y se quitó la atribución al no encontrarla). La
+atribución volvió a entrar, esta vez a dos sitios distintos.
+
+**Las tres salidas, y la elección es de Rolando:**
+
+1. **Verificar CASP primero** y, si el 10 % está ahí, reatribuir la regla a CASP. Es lo correcto,
+   y deja el auditor citando la fuente que Florida misma señala.
+2. **Quitar las atribuciones** y dejar el requisito sin fuente nombrada, como ya se hizo en 2026
+   con «Sunshine Health». Honesto, pero pierde fuerza frente a un analista que pregunte «¿dónde
+   dice eso?».
+3. **Dejarlo como está.** Es defendible si Rolando sabe por experiencia que los pagadores lo exigen;
+   pero entonces el auditor está afirmando un requisito de pagador sin el documento detrás, que es
+   exactamente lo que la disciplina R18 del proyecto prohíbe.
+
+Mi recomendación es la 1. Y mientras tanto conviene saber que, si un analista discute la regla
+citando el código de ética, **tiene razón en que ahí no está**.
+
+### Addenda al pendiente del Vineland (sin cambios: sigue siendo decisión de Rolando)
+
+La cita de §4.2.1 que ya estaba registrada arriba se **volvió a verificar** el 3 de diciembre de 2026
+contra una copia recién descargada de la política (SHA-256 `7d65fddaddf65049`, ver
+`FUENTES_PRIMARIAS.md`). Es exacta: la política escribe «Vineland-3 Comprehensive **Parent Interview**
+Form». La decisión sigue abierta y sigue siendo suya.
+
+---
+
+## 11. Documentos de referencia que no son la aplicación
+
+Dos archivos nuevos (3 dic. 2026), ninguno de los dos se carga en el auditor:
+
+- **`RESPONSABILIDAD_LEGAL.html`** — página bilingüe (ES/EN, con selector) que explica quién responde
+  de qué: por vía (administrativa, civil, penal, con el estándar de culpa de cada una), por persona
+  implicada (quien firma, el proveedor y el dueño, el supervisor, quien redacta sin firmar, el plan de
+  salud, el cliente y su tutor) y por las seis frases que se oyen en la práctica, cada una con el texto
+  que la responde. 40 citas literales, cada afirmación con su insignia de verificación. La pidió
+  Rolando para «saber y poder explicar los riesgos que conlleva para cada involucrado».
+
+- **`FUENTES_PRIMARIAS.md`** — registro de verificación: URL, fecha, huella SHA-256 y citas literales
+  de cada fuente, más el comando para volver a bajarlo todo. Existe porque entre el 11 de octubre y el
+  19 de noviembre el directorio temporal se borró y se perdieron **todas** las copias extraídas de las
+  fuentes, dejando afirmaciones en el repositorio sin manera de comprobarlas. Ahora basta comparar
+  huellas.
+
+**Los PDF no se guardan en el repositorio.** Los de Florida son públicos y se rebajan en segundos; el
+del BACB lleva «All rights reserved». Lo que se guarda es cómo volver a ellos.
+
+**Hallazgo colateral que conviene recordar:** `flrules.org` responde **403** a `curl`, y el host
+`www.flrules.org` redirige a él. Las reglas del F.A.C. (59G-9.070, 59G-1.010) hay que abrirlas a mano
+en el navegador. Las *políticas* de AHCA sí se descargan sin problema desde `ahca.myflorida.com`.
