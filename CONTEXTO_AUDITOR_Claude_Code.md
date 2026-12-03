@@ -826,6 +826,43 @@ atribución volvió a entrar, esta vez a dos sitios distintos.
 Mi recomendación es la 1. Y mientras tanto conviene saber que, si un analista discute la regla
 citando el código de ética, **tiene razón en que ahí no está**.
 
+#### Actualización del 3 dic. 2026: ya no es una atribución sin verificar, es una contradicción verificada
+
+Rolando pidió buscar el 10 % en CASP. CASP sigue sin poder leerse (ver abajo), pero la búsqueda
+destapó el documento del BACB que **sí** trae un número, y no es el que la regla dice.
+
+**RBT Handbook, act. 10/2026, literal:**
+
+> «**Amount of supervision.** You must obtain ongoing supervision for a minimum of **5%** of the
+> hours you spend providing behavior-analytic services each calendar month.»
+
+Con lo que las dos fuentes que la regla nombra quedan así, las dos con negativo verificado:
+
+| Lo que la regla afirma | Lo que dice la fuente |
+|---|---|
+| «BACB guidelines… require… a minimum of **10%**» | El BACB pide **5 %**, la mitad. Y está en el *RBT Handbook*, no en el código de ética, que no trae ningún porcentaje. Se buscó `10 ?(%\|percent)` en el handbook completo: **cero resultados**. |
+| «**and Florida Medicaid** require…» | Se buscó `[0-9]{1,3}\s?(%\|percent)` en la coverage policy **entera**: **cero resultados**. La política no da ningún porcentaje en ninguna parte; §4.2.3 delega en CASP. |
+
+**La hipótesis de dónde sale el 10 %, y es solo hipótesis:** CASP orienta la *case supervision* en
+1–2 horas por cada 10 de tratamiento directo, o sea 10–20 %. Pero eso es **otra cosa**: la
+supervisión del *caso* por el analista, no la supervisión *del RBT* como técnico. Si es eso, la regla
+está mezclando dos construcciones distintas y además tomando el extremo bajo de un rango como si
+fuera un mínimo del BACB. **Esto sale de un resumen de búsqueda, no de un texto leído: no citarlo.**
+
+Lo que esto no quiere decir: que el 10 % sea una cifra equivocada para un pagador. Un plan puede
+exigir más que el mínimo de certificación del BACB, y por lo visto alguno lo hace. Lo que está mal
+es **a quién se lo atribuye la regla**.
+
+Esto refuerza la salida 1 y le añade urgencia: tal como está, un analista que conozca el handbook
+puede desmontar la regla en diez segundos, y con razón en los dos puntos. Mientras no se verifique
+CASP, lo defendible es o bien reatribuir al 5 % del BACB (bajando el umbral), o bien dejar el 10 %
+sin fuente nombrada como ya se hizo en 2026 con «Sunshine Health».
+
+**Y de paso, tres requisitos de estructura que el handbook exige y el auditor hoy no comprueba:** dos
+contactos presenciales en tiempo real al mes, con observación directa del servicio en al menos uno, y
+al menos uno de los dos individual. Son verificables en el plan de supervisión igual que el
+porcentaje. Decisión de Rolando si entran.
+
 ### Addenda al pendiente del Vineland (sin cambios: sigue siendo decisión de Rolando)
 
 La cita de §4.2.1 que ya estaba registrada arriba se **volvió a verificar** el 3 de diciembre de 2026
@@ -855,6 +892,15 @@ Dos archivos nuevos (3 dic. 2026), ninguno de los dos se carga en el auditor:
 **Los PDF no se guardan en el repositorio.** Los de Florida son públicos y se rebajan en segundos; el
 del BACB lleva «All rights reserved». Lo que se guarda es cómo volver a ellos.
 
-**Hallazgo colateral que conviene recordar:** `flrules.org` responde **403** a `curl`, y el host
-`www.flrules.org` redirige a él. Las reglas del F.A.C. (59G-9.070, 59G-1.010) hay que abrirlas a mano
-en el navegador. Las *políticas* de AHCA sí se descargan sin problema desde `ahca.myflorida.com`.
+**Hallazgos colaterales de red, que ahorran tiempo la próxima vez:**
+
+- `flrules.org` responde **403** a `curl`, y el host `www.flrules.org` redirige a él. Las reglas del
+  F.A.C. (59G-9.070, 59G-1.010) hay que abrirlas a mano. Las *políticas* de AHCA sí se bajan sin
+  problema desde `ahca.myflorida.com`.
+- `casproviders.org` **no se puede leer desde esta sesión por ninguna de las dos rutas**: su Web
+  Application Firewall rechaza tanto `curl` como un Chromium real con «This request has been blocked
+  by the Web Application Firewall policy» —bloquean el rango de IP, no el agente—, y `WebFetch`, que
+  usa otra red, no resuelve el host. Súmese que CASP exige acuerdo de licencia para acceder a las
+  guías. **La vía realista es que Rolando pida el formulario educativo o use su copia.**
+- `https://www.bacb.com/rbt-handbook/` **devuelve el PDF directamente**, no una página HTML. Cuesta
+  un rato darse cuenta: `curl` baja 1,2 MB que parecen HTML roto hasta que se mira con `file`.

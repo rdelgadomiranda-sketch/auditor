@@ -192,6 +192,36 @@ la URL, la huella y las citas de los estándares concretos que el auditor usa.
 «10 %» que aparece en `AUDIT_REQUIREMENTS` no sale de aquí. La política de Florida §4.2.3 remite
 a CASP; ahí habrá que buscarlo.
 
+### 3 bis. BACB — RBT Handbook (el que SÍ tiene el número)
+
+| | |
+|---|---|
+| **Estado** | VERIFICADO |
+| **Fecha de descarga** | 3 de diciembre de 2026 |
+| **URL** | `https://www.bacb.com/rbt-handbook/` — ojo: esa URL **devuelve el PDF directamente**, no una página |
+| **Edición** | «Updated 10/2026, © 2026 BACB» · 48 páginas |
+| **SHA-256 (16)** | `23f7bbed73bf3a68` |
+
+Tampoco se guarda en el repositorio: «all rights reserved».
+
+**El texto completo del requisito, literal:**
+
+> «**Amount of supervision.** You must obtain ongoing supervision for a minimum of **5%** of the hours
+> you spend providing behavior-analytic services each calendar month.»
+
+Y la estructura, que el auditor hoy no comprueba:
+
+> «**Structure of supervision.** Supervision must include at least **two face-to-face, real-time
+> contacts per month** (i.e., supervision may not occur over the phone or via email). Your supervisor
+> must **observe you providing services in at least one** of the monthly meetings… At least **one of
+> the two supervision sessions must be individual** (i.e., no other RBTs or trainees present), but the
+> other may occur in a small-group meeting… The number of RBTs may not exceed 10.»
+
+**Negativo verificado:** se buscó `10 ?(%|percent)|ten percent` en el handbook completo. **Cero
+resultados.** El 10 % no está en ningún documento del BACB que se haya podido leer.
+
+---
+
 Los estándares citados literalmente en `RESPONSABILIDAD_LEGAL.html` son: 1.01, 1.02, 1.03, 1.04,
 2.01, 2.06, 2.08, 2.11, 2.13, 2.14, 2.15, 2.16, 3.09, 3.11, 3.15, 4.04 y 4.05.
 
@@ -231,7 +261,7 @@ Honestidad sobre los huecos, que es la mitad del valor de este archivo.
 
 | Fuente | Por qué no | Qué depende de ella |
 |---|---|---|
-| **CASP, practice standards vigentes** | No descargada en esta sesión. | El porcentaje de supervisión de BCaBA/RBT, al que remite la política §4.2.3. La fila del «10 %» sigue **NO VERIFICADA**, y ahora sabemos que hay que buscarla en CASP, no en el BACB. |
+| **CASP, practice standards vigentes** (*ABA Practice Guidelines* 3.ª ed., 2024) | **Inalcanzable por las dos rutas de red.** El sitio responde «This request has been blocked by the Web Application Firewall policy» a `curl` *y* a un Chromium real, así que bloquean el rango de IP, no el agente. Y `WebFetch`, que usa otra ruta, no resuelve el host. Además CASP exige **acuerdo de licencia** antes de dar acceso (gratuito para uso educativo: se pide el formulario y lo mandan por correo). | Si el 10 % existe, está aquí: es el único de los tres documentos que no se pudo leer. **Lo puede traer Rolando en minutos** con el formulario educativo, o con su copia si ya la tiene. |
 | **Regla 59G-9.070, F.A.C.** (sanciones administrativas) | `flrules.org` devuelve HTTP 403 a descargas automáticas. El host permitido `www.flrules.org` redirige al que rechaza. | La escala concreta de sanciones por tipo de infracción. Las sanciones del *estatuto* sí están verificadas (§ 409.913(16)); lo que falta es el detalle de la regla. |
 | **Regla 59G-1.010, F.A.C.** (necesidad médica) | No descargada. La política §4.2.4 la cita como la definición aplicable. | El criterio de alta por pérdida de necesidad médica. |
 | **Molina Healthcare of Florida** — QRG y Clinical Policy 482 | No disponibles en esta sesión. | Todo requisito específico de Molina. **No afirmar ninguno** sin el documento delante. |
