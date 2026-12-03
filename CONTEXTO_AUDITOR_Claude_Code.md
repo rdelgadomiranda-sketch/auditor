@@ -863,6 +863,79 @@ contactos presenciales en tiempo real al mes, con observación directa del servi
 al menos uno de los dos individual. Son verificables en el plan de supervisión igual que el
 porcentaje. Decisión de Rolando si entran.
 
+#### Pero el problema de fondo no es la cifra: la regla está muerta en los doce documentos
+
+Rolando aportó el dato de campo: lo máximo que ve son **3 h/semana de supervisión más 1 h de parent
+training**, y **30 h/semana** de servicio directo como techo habitual. Eso da 3÷30 = **10 % exacto**.
+O sea: la cifra de la regla *describe bien la práctica*. El problema está en otro sitio.
+
+**Lo que la regla comprueba de verdad** (`SUPERVISION_10PCT`):
+
+```js
+const hasSupervision=/(supervision|97155|supervising bcba)/.test(lower);
+const hasPct=/(10\s*%|ten percent|minimum.*supervision|supervision.*minimum)/.test(lower);
+if(hasSupervision&&!hasPct){ …dispara… }
+```
+
+No calcula ninguna proporción. Busca una **frase** en el documento entero. Y `lower` es todo el texto,
+así que **cualquier «10 %» en cualquier parte la silencia**.
+
+**Medición sobre los doce documentos reales (3 dic. 2026): dispara en 0 de 12.** Los doce contienen
+«10%», y **en ninguno de los doce ese «10%» habla de supervisión**. Son criterios de STO, líneas base,
+umbrales del Vineland y porcentajes de reducción:
+
+| Documento | El «10%» que la silencia |
+|---|---|
+| Abrahan, Marilyn | «A baseline of 10%» |
+| Efrain, Maripily, Nicole, Lian | «reduce … to 10% of opportunities per week» (criterio de STO) |
+| Maikol | «\<=10%» (umbral de fuerza/debilidad del Vineland) |
+| Jade | «had a reduction of 10%» |
+| Caleb, Safira | «increase … to 10% for 4 consecutive weeks» (criterio de dominio) |
+| Angel, Isabella | porcentajes de metas en tabla de progreso |
+
+**Y el caso que lo cierra.** El documento de Efrain dice, literal:
+
+> «RBT will be monitored and supervised on a weekly basis on data collection of target behaviors and
+> program implementation at least **5%** of the time of direct services provided per month.»
+
+Promete **la mitad** de lo que la regla exige. Es exactamente el documento que la regla existe para
+cazar. Y no dispara, porque más abajo hay un STO que dice «reduce Non-compliance to 10% of
+opportunities». Mientras tanto el de Angel lo redacta bien —«Based on 28 hours per week of direct
+97153 services, supervision/protocol-modification services should occur at no less than 10% of direct
+service hours»— y recibe el mismo silencio.
+
+Esto es de la misma familia que los diez U+0008, pero peor: aquel grupo de reglas no decía nada;
+esta **afirma implícitamente que la supervisión está bien cuando nunca la miró**. Falsa
+tranquilidad, que es el peor resultado posible en un auditor.
+
+#### El dato para arreglarlo ya está extraído
+
+El canónico guarda `cpt[]` con `{code, modifier, provider, hoursPerWeek, units}` — se usa ya en
+`generateCorrectionSheet` (línea ~9346) y en el diff de reassessment (~9201). O sea que
+`97155.hoursPerWeek ÷ 97153.hoursPerWeek` es **calculable hoy**, sin extracción nueva.
+
+**Propuesta, para que Rolando decida (no implementada):**
+
+1. **Calcular la proporción** en vez de buscar una frase. Si sale por debajo del umbral, la tarjeta
+   enseña los números reales del propio documento («pide 2 h de 97155 sobre 30 h de 97153 = 6,7 %»),
+   que es mucho más difícil de discutir que una frase ausente.
+2. **Acotar la búsqueda de la frase** al contexto de la sección de supervisión —ya existe
+   `sectionContextAt`— para el caso en que no haya horas extraídas. Nunca al documento entero.
+3. **Dos umbrales, no uno.** Por debajo del **5 %** es `warning` con cita verificable al RBT Handbook.
+   Entre 5 % y 10 % es `notice`, marcado como **convención del proyecto** basada en la práctica
+   observada, a la espera de CASP.
+4. **Quitar la atribución** «BACB guidelines and Florida Medicaid»: §6.2.2 sí exige el plan de
+   supervisión con los nombres de los supervisores, y eso es lo verificable que conviene citar.
+
+**Cuidado con poner el 10 % como suelo duro.** Los números de Rolando son *techos*: 3 h es lo más que
+ha visto y 30 h lo máximo que suelen dar. La política permite hasta 40 h/semana (§4.2.2); al 10 % eso
+serían 4 h/semana de supervisión, más de lo que él ha visto autorizar nunca. Un suelo del 10 %
+dispararía en los casos de muchas horas pidiendo algo que el pagador no concede — ruido que el
+analista no puede resolver, que es justo lo que mata la adopción.
+
+**Y el 97156 no va en el numerador:** la hora de parent training es caregiver training, no supervisión
+del RBT. Son códigos y construcciones distintas.
+
 ### Addenda al pendiente del Vineland (sin cambios: sigue siendo decisión de Rolando)
 
 La cita de §4.2.1 que ya estaba registrada arriba se **volvió a verificar** el 3 de diciembre de 2026
