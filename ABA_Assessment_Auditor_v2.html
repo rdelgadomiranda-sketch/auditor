@@ -3249,6 +3249,29 @@ function _conductaDelProcedimiento(canonical,formas){
 const SUP_FLOOR=0.10;            // suelo: CASP 1-2 h por cada 10 h, via FL §4.2.3
 const SUP_CEILING=0.20;          // techo de la banda de CASP (2 h por cada 10 h)
 const SUP_RBT_CERT=0.05;         // distinto: minimo de certificacion del RBT (BACB)
+/* Suelo ABSOLUTO en horas, no proporcional. CASP (2024, p. 60): cuando el
+   tratamiento directo se autoriza a diez horas semanales o menos, siguen
+   indicadas de una a dos horas semanales de supervision de caso, salvo que se
+   documente como parte de un fade o step down. Una regla puramente proporcional
+   no lo ve: 0,8 h sobre 8 h de directo da 10 %, dentro de banda, pero incumple el
+   minimo de una hora. Y al reves: 2 h sobre 5 h de directo es 40 %, que pasaria
+   del techo del 20 % sin ser un defecto, porque ahi manda el minimo absoluto y no
+   la proporcion. Por eso con directo bajo este bloque DECIDE y el ratio no. */
+/* Parrafo de justificacion listo para pegar, redactado por Rolando el 3 dic 2026
+   sobre los documentos de su Proyecto Analistas, con la pagina de CASP. No es cita
+   literal de CASP: es su redaccion citando a CASP 2024 p. 60 y a AHCA 2024 §4.2.3.
+   Va de suggestedRewrite en los tres caminos de la regla, porque lo que ahorra
+   trabajo de verdad es entregar el parrafo escrito, no pedir que lo escriban. */
+const SUP_PARRAFO='Case supervision for this recipient is requested consistent with the general standard of care published by the Council of Autism Service Providers, which establishes a ratio of one to two hours of case supervision per every ten hours of direct treatment (CASP, 2024, p. 60). The guidelines specify that this ratio is a general standard rather than a ceiling, and that the amount of case supervision must respond to the individual needs of the recipient, with increased supervision indicated when the recipient presents barriers to acquisition requiring adaptation of programming, when severe behavior requires closer oversight for safety, or when rapid acquisition requires more frequent protocol adjustment. A ratio approaching the lower end is described as appropriate only when few protocol adjustments are anticipated, when a planned step down in services is in effect, or when the primary treatment objective is maintenance of current functioning. The guidelines further note that when direct treatment is authorized at ten hours per week or less, a minimum of one to two hours per week of case supervision remains indicated unless documented as part of a fade or step down plan. Florida Medicaid requires supervision of BCaBAs and RBTs in accordance with these current practice standards and as specified in the supervision plan of the approved behavior plan (AHCA, 2024, §4.2.3).';
+const SUP_MIN_ABS_HORAS=1;       // minimo semanal de supervision con directo bajo
+const SUP_DIRECTO_BAJO=10;       // h/semana de directo que activan el suelo absoluto
+const SUP_MAX_ABS_HORAS=2;       // tope del rango que CASP da para ese caso
+/* El escape de fade/step down se busca SOLO cerca de una palabra de supervision.
+   Buscarlo en todo el documento lo anularia siempre: el §6.2.2 exige un
+   "Transition (fading) plan" en TODOS los assessments, asi que la palabra "fade"
+   esta en practicamente cualquiera. Tiene que ser el motivo declarado de la
+   supervision reducida, no un plan de fading que vive en otra seccion. */
+const SUP_FADE=/\b(?:fade|fading|faded|step[-\s]?down|stepping\s+down|taper\w*|maintenance\s+(?:phase|goal|only|of\s+current))\b/i;
 
 /* Un porcentaje solo cuenta si va seguido de «of … service/treatment/therapy».
    Eso distingue «5% of the time of direct services» y «10% of direct service
@@ -3285,6 +3308,21 @@ function _supPctDeclarado(text){
   return null;
 }
 
+/* ¿Se declara fade o step down COMO motivo de la supervision reducida?
+   Se exige que las dos cosas caigan en la MISMA FRASE, no en una ventana de
+   caracteres. Se probo con ventana de ±220 y era demasiado ancha: el
+   "Transition (fading) plan" que el §6.2.2 exige en TODOS los assessments cae a
+   un par de frases del plan de supervision y colaba como excusa. Que los
+   servicios se vayan a desvanecer al alta no documenta que la supervision de
+   este recipient sea menor de una hora. */
+function _supFadeDeclarado(text){
+  for(const frase of String(text).split(/[.;!?\n\r\t|]+/)){
+    if(!/\bsupervis\w*|\b97155\b/i.test(frase))continue;
+    if(SUP_FADE.test(frase))return true;
+  }
+  return false;
+}
+
 function scanSupervisionRatio(text,canonical){
   if(!SUP_PALABRA.test(text))return[];   // el documento no habla de supervision
 
@@ -3314,13 +3352,35 @@ function scanSupervisionRatio(text,canonical){
      elementos verificados del §6.2.2), y duplicarlo solo haria ruido. Afirmar
      sin medir es justo lo que hacia la regla vieja. */
   if(ratio==null)return[];
+  /* Suelo absoluto: con directo bajo manda el minimo en horas, no la proporcion.
+     Solo se evalua con numeros del canonico; con un porcentaje declarado no hay
+     horas que comparar. */
+  if(h53!=null&&h53<=SUP_DIRECTO_BAJO&&h55!=null){
+    /* Dentro del rango absoluto de CASP: correcto, y el ratio NO manda aqui.
+       2 h sobre 5 h de directo es 40 %, que pasaria del techo del 20 % sin ser
+       un defecto. */
+    if(h55>=SUP_MIN_ABS_HORAS&&h55<=SUP_MAX_ABS_HORAS)return[];
+    if(h55<SUP_MIN_ABS_HORAS){
+      /* El fade o step down declarado documenta la reduccion, y exime el tramo
+         ENTERO, no solo el minimo absoluto: si se cayera al chequeo de ratio de
+         mas abajo, 0,5 h sobre 8 h daria 6,25 % y volveria a disparar, que es
+         justo lo que CASP permite documentar. */
+      if(_supFadeDeclarado(text))return[];
+      return[{...base,severity:'warning',
+        description:`Direct treatment is authorized at ${h53} h/week, and at ten hours per week or less CASP indicates a minimum of one to two hours per week of case supervision regardless of the ratio. This plan requests ${h55} h/week.`+CITA+TECHO,
+        suggestedAction:'Request at least one hour per week of case supervision, or document that the reduced amount is part of a fade or step down plan.',
+        suggestedRewrite:SUP_PARRAFO}];
+    }
+    /* h55 > 2 con directo bajo: cae al chequeo de techo de mas abajo. */
+  }
+
   if(ratio<SUP_FLOOR){
     const bajoCert = ratio<SUP_RBT_CERT
       ? ' It is below even the 5% the RBT needs for certification maintenance, so this plan does not fund the technician\'s own required supervision either.' : '';
     return[{...base,severity:'warning',
       description:`Case supervision is below the 10% floor of the CASP band that Florida Medicaid incorporates. ${detalle}${bajoCert}`+CITA+(origen==='calculada'?TECHO:''),
       suggestedAction:'Raise the requested supervision to at least one hour for every ten hours of direct treatment, and state the medical necessity for the amount. If a lower ratio is intended because few protocol adjustments are anticipated, because this is a planned step down, or because the goal is maintenance, document that rationale explicitly.',
-      suggestedRewrite:'Case supervision will be provided at a minimum of one hour for every ten hours of direct treatment authorized for this client, consistent with current CASP practice standards, and will be increased where the rate of acquisition, barriers to acquisition, or behavior severity require more frequent protocol adjustment.'}];
+      suggestedRewrite:SUP_PARRAFO}];
   }
   if(ratio>SUP_CEILING){
     return[{...base,severity:'notice',
@@ -3864,8 +3924,8 @@ const AUDIT_REQUIREMENTS=[
    requisito:'El modificador HN en 97155 y 97156 designa al BCaBA como proveedor; sin HN, al BCBA.',
    reglas:['CPT_HN_MODIFIER_PROVIDER'],
    nota:'No aparece en el texto de la coverage policy leido. La policy si restringe protocol modification y family guidance al Lead Analyst o BCaBA (4.2.2), que es el requisito verificable.'},
-  {id:'BACB_SUPERVISION_10PCT', fuente:'CASP, ABA Practice Guidelines 3.a ed. — incorporada por Florida Medicaid §4.2.3', edicion:'3.a ed. (2024)', seccion:'Ratio de supervision de caso', verificacion:'aportado por Rolando', severidad:'warning',
-   requisito:'Supervision de caso de una a dos horas por cada diez de tratamiento directo (banda del 10 al 20 %). Florida no fija cifra propia: su §4.2.3 remite a los estandares vigentes de CASP y al plan de supervision del behavior plan aprobado.',
+  {id:'BACB_SUPERVISION_10PCT', fuente:'CASP, ABA Practice Guidelines 3.a ed. — incorporada por Florida Medicaid §4.2.3', edicion:'3.a ed. (2024)', seccion:'p. 60 — ratio de supervision de caso y minimo absoluto', verificacion:'aportado por Rolando', severidad:'warning',
+   requisito:'Supervision de caso de una a dos horas por cada diez de tratamiento directo (banda del 10 al 20 %), que es estandar general y NO techo: la cantidad responde a la necesidad individual, y sube con barreras de adquisicion, conducta severa o adquisicion rapida. Acercarse al extremo bajo solo es apropiado con pocos ajustes previstos, en step down planificado, o si la meta es mantenimiento. Ademas, con diez horas semanales de directo o menos siguen indicadas de una a dos horas semanales, salvo que se documente como fade o step down. Florida no fija cifra propia: su §4.2.3 remite a los estandares vigentes de CASP y al plan de supervision del behavior plan aprobado.',
    reglas:['SUPERVISION_10PCT'],
    nota:'OJO: son DOS cosas distintas y la regla vieja las mezclaba. (1) Supervision de CASO, CASP 1-2:10 = 10-20 %, que es lo que Florida incorpora y lo que esta regla mide. (2) Supervision de CERTIFICACION del RBT, BACB RBT Handbook act. 10/2026, minimo 5 % mensual mas dos contactos presenciales — esto SI esta verificado contra el PDF, leido el 3 dic 2026, y cumplirlo no cumple lo de Florida. Las dos atribuciones que esta fila tuvo antes eran falsas: el codigo de etica del BACB no contiene ningun porcentaje y la coverage policy tampoco da cifra. El dato de CASP lo aporto Rolando desde su Proyecto Analistas el 3 dic 2026; no se pudo abrir el documento aqui (WAF de casproviders.org bloquea el rango de IP, y la guia esta bajo licencia), por eso la verificacion dice «aportado por Rolando» y no «verificado». El id conserva el sufijo 10PCT por compatibilidad con auditorias ya guardadas; ahora ademas coincide con el suelo real.'},
   {id:'ABA_PROHIBITED_PROCEDURES', fuente:'Dominio clinico codificado a mano (BACB, CASP)', edicion:'-', seccion:'-', verificacion:'convencion', severidad:'blocker',
@@ -3964,7 +4024,7 @@ function verifiedSourcesForPrompt(){
    una retirada de atencion sobre una conducta que PUEDE escalar hasta ser peligrosa sale como warning,
    una tarjeta por procedimiento, con la alternativa congruente con la funcion. Donde el peligro ya esta
    presente callan y mandan los blockers vigentes. Ver scanRestrictiveInRiskContext. */
-const AUDITOR_RULES_VERSION='2026.12.03-2';
+const AUDITOR_RULES_VERSION='2026.12.03-3';
 
 // Desglose del alcance de la IA sobre los hallazgos de una auditoria: cuales
 // vienen de reglas deterministas (regex, sin IA) y cuales de una pasada de IA.
