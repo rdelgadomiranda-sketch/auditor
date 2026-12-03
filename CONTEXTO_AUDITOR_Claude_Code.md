@@ -1075,3 +1075,63 @@ Abrahan, Marilyn, Jade y Caleb no traen tabla de unidades, y eso ya lo coge `FL_
 
 Ninguno baja del 5 %. Con el rango correcto, los ocho medibles cumplen — el 0 de 12 de la regla
 vieja era acertado por accidente y equivocado en el método.
+
+### 1.19 bis — La banda correcta es 10–20 %, no 5–10 % (corrección del mismo día)
+
+Rolando trajo el dato de CASP desde los documentos de su **Proyecto Analistas**, horas después de
+mergearse §1.19. Corrige el umbral que esa versión acababa de fijar.
+
+**Son dos construcciones distintas, y la regla vieja las mezclaba:**
+
+| | Qué mide | Cifra | Estado |
+|---|---|---|---|
+| **Supervisión de caso** — CASP, *ABA Practice Guidelines* 3.ª ed. | El analista supervisando el caso | **1–2 h por cada 10 de tratamiento directo = 10–20 %** | Aportado por Rolando |
+| **Certificación del RBT** — BACB, *RBT Handbook* act. 10/2026 | El técnico manteniendo su credencial | **5 % mensual** + 2 contactos presenciales | **VERIFICADO**, PDF leído aquí |
+
+Florida §4.2.3 remite a CASP, así que **lo vinculante en Florida es el 10–20 %**. Cumplir el 5 % del
+BACB **no** cumple el estándar que Florida incorpora. El suelo de la regla pasa de 0,05 a **0,10**, y
+el 5 % queda solo como agravante en el mensaje (`SUP_RBT_CERT`): cuando el plan no llega ni ahí, la
+tarjeta lo dice.
+
+Matices de CASP que entraron en el texto de las tarjetas: los financiadores **no** deben restringir la
+supervisión al mínimo, porque la necesidad del paciente manda (adquisición rápida, barreras de
+adquisición, conducta severa); y un ratio cercano a 1:10 es apropiado con pocos ajustes previstos, en
+un *step down* planificado o si la meta es mantenimiento.
+
+**Procedencia, y por qué no dice «verificado».** El dato de CASP lo aportó Rolando desde su proyecto;
+no se abrió el documento en esta sesión. `casproviders.org` bloquea el rango de IP con su WAF —falla
+igual con `curl` y con un Chromium real— y la guía está bajo acuerdo de licencia. La fila de
+`AUDIT_REQUIREMENTS` queda como **`aportado por Rolando`**, un estado intermedio: más fuerte que una
+búsqueda web, más débil que texto abierto aquí. Si algún día se lee el párrafo literal, sube a
+`verificado`.
+
+**La banda nueva acierta donde la vieja fallaba.** Con 10–20 %, de los ocho documentos medibles
+**solo Nicole (6,7 %) queda marcada**, que es justamente el que menos supervisión pide. Con la banda
+de 5–10 % que se mergeó por la mañana, Nicole pasaba y los cinco que están entre 12 % y 14,3 %
+recibían un *notice* por "pasarse" — cinco molestias y una fuga.
+
+### Hallazgo colateral: la frase de plantilla promete la mitad de lo que Florida exige
+
+Sin canónico, dos documentos disparan, y los dos por la **misma frase idéntica palabra por palabra**:
+
+> «RBT will be monitored and supervised on a weekly basis on data collection of target behaviors and
+> program implementation **at least 5% of the time of direct services provided per month**.»
+
+Está en Efrain y en Maripily. Es *boilerplate* que circula entre analistas, y **compromete el 5 %**,
+la mitad del estándar que Florida incorpora. No es un descuido de un analista: es una plantilla.
+
+**Y deja una decisión abierta de precedencia, que es de Rolando.** Hoy la regla usa el canónico si lo
+hay y la frase declarada solo como respaldo. Maripily **pide** 3 h sobre 30 h (10 %, correcto) pero su
+prosa **promete** 5 %. Con clave de API el canónico gana y la regla calla, así que esa plantilla no se
+vería nunca en uso normal.
+
+Las dos lecturas son defendibles y cambian el resultado:
+
+1. **Como está.** Manda lo que se factura. La prosa es texto; las unidades son el compromiso real.
+2. **Comprobar las dos.** El plan de supervisión aprobado es lo que se implementa, y un plan que dice
+   «5 %» es un plan de hacer el 5 %. Avisaría también cuando la prosa promete menos que las unidades,
+   y de paso haría visible la contradicción interna del documento.
+
+Mi recomendación es la 2, porque la plantilla es justo el tipo de defecto sistémico que el auditor
+debería hacer visible, y porque hoy depende de tener clave de API para no verlo. Pero no se ha
+tocado: §6.
