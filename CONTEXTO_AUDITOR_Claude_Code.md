@@ -826,6 +826,116 @@ atribución volvió a entrar, esta vez a dos sitios distintos.
 Mi recomendación es la 1. Y mientras tanto conviene saber que, si un analista discute la regla
 citando el código de ética, **tiene razón en que ahí no está**.
 
+#### Actualización del 3 dic. 2026: ya no es una atribución sin verificar, es una contradicción verificada
+
+Rolando pidió buscar el 10 % en CASP. CASP sigue sin poder leerse (ver abajo), pero la búsqueda
+destapó el documento del BACB que **sí** trae un número, y no es el que la regla dice.
+
+**RBT Handbook, act. 10/2026, literal:**
+
+> «**Amount of supervision.** You must obtain ongoing supervision for a minimum of **5%** of the
+> hours you spend providing behavior-analytic services each calendar month.»
+
+Con lo que las dos fuentes que la regla nombra quedan así, las dos con negativo verificado:
+
+| Lo que la regla afirma | Lo que dice la fuente |
+|---|---|
+| «BACB guidelines… require… a minimum of **10%**» | El BACB pide **5 %**, la mitad. Y está en el *RBT Handbook*, no en el código de ética, que no trae ningún porcentaje. Se buscó `10 ?(%\|percent)` en el handbook completo: **cero resultados**. |
+| «**and Florida Medicaid** require…» | Se buscó `[0-9]{1,3}\s?(%\|percent)` en la coverage policy **entera**: **cero resultados**. La política no da ningún porcentaje en ninguna parte; §4.2.3 delega en CASP. |
+
+**La hipótesis de dónde sale el 10 %, y es solo hipótesis:** CASP orienta la *case supervision* en
+1–2 horas por cada 10 de tratamiento directo, o sea 10–20 %. Pero eso es **otra cosa**: la
+supervisión del *caso* por el analista, no la supervisión *del RBT* como técnico. Si es eso, la regla
+está mezclando dos construcciones distintas y además tomando el extremo bajo de un rango como si
+fuera un mínimo del BACB. **Esto sale de un resumen de búsqueda, no de un texto leído: no citarlo.**
+
+Lo que esto no quiere decir: que el 10 % sea una cifra equivocada para un pagador. Un plan puede
+exigir más que el mínimo de certificación del BACB, y por lo visto alguno lo hace. Lo que está mal
+es **a quién se lo atribuye la regla**.
+
+Esto refuerza la salida 1 y le añade urgencia: tal como está, un analista que conozca el handbook
+puede desmontar la regla en diez segundos, y con razón en los dos puntos. Mientras no se verifique
+CASP, lo defendible es o bien reatribuir al 5 % del BACB (bajando el umbral), o bien dejar el 10 %
+sin fuente nombrada como ya se hizo en 2026 con «Sunshine Health».
+
+**Y de paso, tres requisitos de estructura que el handbook exige y el auditor hoy no comprueba:** dos
+contactos presenciales en tiempo real al mes, con observación directa del servicio en al menos uno, y
+al menos uno de los dos individual. Son verificables en el plan de supervisión igual que el
+porcentaje. Decisión de Rolando si entran.
+
+#### Pero el problema de fondo no es la cifra: la regla está muerta en los doce documentos
+
+Rolando aportó el dato de campo: lo máximo que ve son **3 h/semana de supervisión más 1 h de parent
+training**, y **30 h/semana** de servicio directo como techo habitual. Eso da 3÷30 = **10 % exacto**.
+O sea: la cifra de la regla *describe bien la práctica*. El problema está en otro sitio.
+
+**Lo que la regla comprueba de verdad** (`SUPERVISION_10PCT`):
+
+```js
+const hasSupervision=/(supervision|97155|supervising bcba)/.test(lower);
+const hasPct=/(10\s*%|ten percent|minimum.*supervision|supervision.*minimum)/.test(lower);
+if(hasSupervision&&!hasPct){ …dispara… }
+```
+
+No calcula ninguna proporción. Busca una **frase** en el documento entero. Y `lower` es todo el texto,
+así que **cualquier «10 %» en cualquier parte la silencia**.
+
+**Medición sobre los doce documentos reales (3 dic. 2026): dispara en 0 de 12.** Los doce contienen
+«10%», y **en ninguno de los doce ese «10%» habla de supervisión**. Son criterios de STO, líneas base,
+umbrales del Vineland y porcentajes de reducción:
+
+| Documento | El «10%» que la silencia |
+|---|---|
+| Abrahan, Marilyn | «A baseline of 10%» |
+| Efrain, Maripily, Nicole, Lian | «reduce … to 10% of opportunities per week» (criterio de STO) |
+| Maikol | «\<=10%» (umbral de fuerza/debilidad del Vineland) |
+| Jade | «had a reduction of 10%» |
+| Caleb, Safira | «increase … to 10% for 4 consecutive weeks» (criterio de dominio) |
+| Angel, Isabella | porcentajes de metas en tabla de progreso |
+
+**Y el caso que lo cierra.** El documento de Efrain dice, literal:
+
+> «RBT will be monitored and supervised on a weekly basis on data collection of target behaviors and
+> program implementation at least **5%** of the time of direct services provided per month.»
+
+Promete **la mitad** de lo que la regla exige. Es exactamente el documento que la regla existe para
+cazar. Y no dispara, porque más abajo hay un STO que dice «reduce Non-compliance to 10% of
+opportunities». Mientras tanto el de Angel lo redacta bien —«Based on 28 hours per week of direct
+97153 services, supervision/protocol-modification services should occur at no less than 10% of direct
+service hours»— y recibe el mismo silencio.
+
+Esto es de la misma familia que los diez U+0008, pero peor: aquel grupo de reglas no decía nada;
+esta **afirma implícitamente que la supervisión está bien cuando nunca la miró**. Falsa
+tranquilidad, que es el peor resultado posible en un auditor.
+
+#### El dato para arreglarlo ya está extraído
+
+El canónico guarda `cpt[]` con `{code, modifier, provider, hoursPerWeek, units}` — se usa ya en
+`generateCorrectionSheet` (línea ~9346) y en el diff de reassessment (~9201). O sea que
+`97155.hoursPerWeek ÷ 97153.hoursPerWeek` es **calculable hoy**, sin extracción nueva.
+
+**Propuesta, para que Rolando decida (no implementada):**
+
+1. **Calcular la proporción** en vez de buscar una frase. Si sale por debajo del umbral, la tarjeta
+   enseña los números reales del propio documento («pide 2 h de 97155 sobre 30 h de 97153 = 6,7 %»),
+   que es mucho más difícil de discutir que una frase ausente.
+2. **Acotar la búsqueda de la frase** al contexto de la sección de supervisión —ya existe
+   `sectionContextAt`— para el caso en que no haya horas extraídas. Nunca al documento entero.
+3. **Dos umbrales, no uno.** Por debajo del **5 %** es `warning` con cita verificable al RBT Handbook.
+   Entre 5 % y 10 % es `notice`, marcado como **convención del proyecto** basada en la práctica
+   observada, a la espera de CASP.
+4. **Quitar la atribución** «BACB guidelines and Florida Medicaid»: §6.2.2 sí exige el plan de
+   supervisión con los nombres de los supervisores, y eso es lo verificable que conviene citar.
+
+**Cuidado con poner el 10 % como suelo duro.** Los números de Rolando son *techos*: 3 h es lo más que
+ha visto y 30 h lo máximo que suelen dar. La política permite hasta 40 h/semana (§4.2.2); al 10 % eso
+serían 4 h/semana de supervisión, más de lo que él ha visto autorizar nunca. Un suelo del 10 %
+dispararía en los casos de muchas horas pidiendo algo que el pagador no concede — ruido que el
+analista no puede resolver, que es justo lo que mata la adopción.
+
+**Y el 97156 no va en el numerador:** la hora de parent training es caregiver training, no supervisión
+del RBT. Son códigos y construcciones distintas.
+
 ### Addenda al pendiente del Vineland (sin cambios: sigue siendo decisión de Rolando)
 
 La cita de §4.2.1 que ya estaba registrada arriba se **volvió a verificar** el 3 de diciembre de 2026
@@ -855,6 +965,113 @@ Dos archivos nuevos (3 dic. 2026), ninguno de los dos se carga en el auditor:
 **Los PDF no se guardan en el repositorio.** Los de Florida son públicos y se rebajan en segundos; el
 del BACB lleva «All rights reserved». Lo que se guarda es cómo volver a ellos.
 
-**Hallazgo colateral que conviene recordar:** `flrules.org` responde **403** a `curl`, y el host
-`www.flrules.org` redirige a él. Las reglas del F.A.C. (59G-9.070, 59G-1.010) hay que abrirlas a mano
-en el navegador. Las *políticas* de AHCA sí se descargan sin problema desde `ahca.myflorida.com`.
+**Hallazgos colaterales de red, que ahorran tiempo la próxima vez:**
+
+- `flrules.org` responde **403** a `curl`, y el host `www.flrules.org` redirige a él. Las reglas del
+  F.A.C. (59G-9.070, 59G-1.010) hay que abrirlas a mano. Las *políticas* de AHCA sí se bajan sin
+  problema desde `ahca.myflorida.com`.
+- `casproviders.org` **no se puede leer desde esta sesión por ninguna de las dos rutas**: su Web
+  Application Firewall rechaza tanto `curl` como un Chromium real con «This request has been blocked
+  by the Web Application Firewall policy» —bloquean el rango de IP, no el agente—, y `WebFetch`, que
+  usa otra red, no resuelve el host. Súmese que CASP exige acuerdo de licencia para acceder a las
+  guías. **La vía realista es que Rolando pida el formulario educativo o use su copia.**
+- `https://www.bacb.com/rbt-handbook/` **devuelve el PDF directamente**, no una página HTML. Cuesta
+  un rato darse cuenta: `curl` baja 1,2 MB que parecen HTML roto hasta que se mira con `file`.
+
+---
+
+## 1.19 Proporción de supervisión del RBT (v2.5, `AUDITOR_RULES_VERSION` 2026.12.03-1)
+
+Sustituye a la regla `SUPERVISION_10PCT` del array `CLINICAL_SAFETY_RULES`, que **se retiró del
+array** y pasó a ser el escáner `scanSupervisionRatio(text,canonical)`. El `ruleId` sigue siendo
+`SUPERVISION_10PCT` **a propósito**, para no huérfanar las auditorías ya guardadas en IndexedDB ni
+romper el mapeo de `AUDIT_REQUIREMENTS`. El sufijo `10PCT` es hoy un nombre histórico: el umbral que
+dispara es el 5 %.
+
+### Lo que estaba mal y cómo se supo
+
+La regla no calculaba nada. Buscaba una frase en el **documento entero**:
+
+```js
+const hasPct=/(10\s*%|ten percent|minimum.*supervision|supervision.*minimum)/.test(lower);
+```
+
+**Medida sobre los doce assessments reales: 0 de 12.** Y en los doce el «10%» que la silenciaba no
+hablaba de supervisión: criterios de STO, líneas base, el umbral de fuerza/debilidad del Vineland y
+porcentajes de reducción. El documento de Efrain prometía «at least **5%** of the time of direct
+services provided per month» —la mitad de lo que la regla decía exigir— y no disparaba, porque más
+abajo un STO decía «reduce Non-compliance to 10% of opportunities».
+
+Peor que las cuatro reglas muertas por U+0008: aquellas callaban; esta **afirmaba implícitamente que
+la supervisión estaba bien sin haberla mirado nunca.** Falsa tranquilidad.
+
+### El rango, y de dónde sale cada número
+
+Confirmado por Rolando el 3 dic. 2026: **5–10 % de las horas semanales asignadas al cliente**, y más
+cerca del 10 % mejor; dentro del rango está bien.
+
+| Número | Procedencia | Estado |
+|---|---|---|
+| **5 %** suelo | BACB *RBT Handbook*, act. 10/2026, «Ongoing Supervision / Amount of supervision» | **VERIFICADO**, literal |
+| **10 %** objetivo | Práctica observada por Rolando (3 h sobre 30 h) | **CONVENCIÓN** del proyecto |
+
+Y lo que **ya no se atribuye a nadie**: el código de ética del BACB no contiene ningún porcentaje, y
+la coverage policy de Florida tampoco —su §4.2.3 remite a CASP sin dar cifra—. Las dos atribuciones
+que la regla tenía antes eran falsas. CASP sigue sin verificarse: su WAF bloquea el rango de IP.
+
+### Cómo decide
+
+1. **Con canónico** → `97155.hoursPerWeek ÷ 97153.hoursPerWeek`. El `97155 HN` (BCaBA) **suma igual
+   que el BCBA**, decisión de Rolando; los propios documentos lo presentan como «97155/97155 HN
+   combined». La tarjeta enseña los números del propio documento.
+2. **Sin canónico** → lee el porcentaje **declarado**, y solo si va junto a una palabra de
+   supervisión (ventana de ±260) **y** seguido de «of … service/treatment/therapy». Ese segundo
+   requisito es el que distingue «5% of the time of direct services» de «10% of opportunities»,
+   que es lo que rompía la regla vieja.
+3. **Si no puede medir → calla.** Ver abajo.
+
+Umbrales: `< 5 %` **warning** con cita al handbook · `5–10 %` **sin hallazgo** · `> 10 %` **notice**
+informativo (no es defecto clínico, pero el pagador puede recortar unidades).
+
+### Tres decisiones de diseño que la medición obligó
+
+**No se parsea la tabla de unidades con regex.** Se intentó y daba números falsos: mezclaba totales
+del periodo de autorización (598 h, 702 h, 728 h) con semanales (3 h, 4 h). Misma familia que los
+falsos positivos de la regla restrictiva. El número sale del canónico, que ya extrae
+`cpt[].hoursPerWeek` (el prompt lo pide explícitamente, con `modifier` HN incluido).
+
+**La llamada va DESPUÉS de la extracción canónica, no en la capa determinista.** Se midió la
+diferencia: puesta antes, corre sin canónico en la primera auditoría y daba **9 avisos falsos de 12**
+en documentos que sí declaran su supervisión en la tabla. No va dentro de `if(state.apiKey)`: sin
+clave tiene que seguir corriendo con el porcentaje declarado.
+
+**Si no puede medir, calla.** Una regla que mide una proporción y no puede medirla no debe opinar.
+Lo que falte por otro lado ya lo cubre `FL_ADMIN_ELEMENTS` con `unitsPerCode`, `unitsNecessity` y
+`supervisorNames`, que son elementos verificados del §6.2.2.
+
+### Lo que esta regla NO puede ver, y lo dice en la tarjeta
+
+Rolando señaló que dentro de la sesión de 97155 solo parte del tiempo lleva al RBT delante (se
+factura **97153 XP**), de modo que el 97155 solicitado es un **techo** de la supervisión real. **El
+modificador XP no aparece en ninguno de los doce documentos**, así que eso no es verificable desde el
+plan. La tarjeta lo advierte en lugar de fingir precisión.
+
+### Medición final (harness `sup_browser.js`, 26 comprobaciones)
+
+- Los doce documentos reales sin canónico: **0 hallazgos**, correcto — calla cuando no mide.
+- Siete rutas calculadas con los números reales leídos a mano: las siete bien.
+  13,3 % y 14,3 % → notice · 6,7 % y 10,0 % → sin hallazgo · 3,3 % y 3,8 % → warning · 25 % → notice.
+- Cinco trampas (STO, línea base, umbral Vineland, reducción, criterio de dominio): **ninguna** se
+  leyó como supervisión.
+- Las dos formas reales por debajo del suelo se leen y se citan: «4% of the time of direct service»
+  y «2% of direct service».
+- Regresión: `rb_browser`, `restr_browser`, `andamio_browser` y `humo_browser` pasan.
+
+### Ratios reales de los doce (leídos a mano de las tablas, 3 dic. 2026)
+
+Nicole 2/30 = 6,7 % · Efrain 3/30 = 10,0 % · Maripily 3/30 = 10,0 % · Lian 3/25 = 12,0 % ·
+Isabella 3/23 = 13,0 % · Safira (1 + 3 HN)/30 = 13,3 % · Maikol 4/30 = 13,3 % · Angel 4/28 = 14,3 %.
+Abrahan, Marilyn, Jade y Caleb no traen tabla de unidades, y eso ya lo coge `FL_ADMIN_ELEMENTS`.
+
+Ninguno baja del 5 %. Con el rango correcto, los ocho medibles cumplen — el 0 de 12 de la regla
+vieja era acertado por accidente y equivocado en el método.

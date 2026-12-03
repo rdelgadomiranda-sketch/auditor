@@ -1232,25 +1232,6 @@ const CLINICAL_SAFETY_RULES = [
     }
   },
   {
-    id:'SUPERVISION_10PCT',severity:'warning',category:'regulatory_compliance',
-    test: function(text){
-      const findings=[];
-      const lower=text.toLowerCase();
-      const hasSupervision=/(supervision|97155|supervising bcba)/.test(lower);
-      const hasPct=/(10\s*%|ten percent|minimum.*supervision|supervision.*minimum)/.test(lower);
-      if(hasSupervision&&!hasPct){
-        findings.push({
-          ruleId:'SUPERVISION_10PCT',severity:'warning',category:'regulatory_compliance',
-          description:'The supervision plan does not explicitly state the minimum 10% supervision requirement. BACB guidelines and Florida Medicaid require that the supervising BCBA provides a minimum of 10% of the RBT’s total direct service hours per month.',
-          suggestedAction:'Add explicit statement: "The supervising BCBA will provide a minimum of 10% supervision per month of the total direct service hours delivered by the RBT, per BACB guidelines."',
-          suggestedRewrite:'The supervising BCBA will provide a minimum of 10% supervision per month of the total direct service hours delivered by the RBT, in accordance with BACB guidelines.',
-          status:'open',createdAt:Date.now()
-        });
-      }
-      return findings;
-    }
-  },
-  {
     id:'CAREGIVER_ROLE_SCOPE',severity:'blocker',category:'regulatory_compliance',
     test: function(text){
       const findings=[];
@@ -2067,6 +2048,16 @@ async function runAudit(){
         createdAt:Date.now()
       });
     }
+
+    /* v2.5: la proporcion de supervision va AQUI, no en la capa determinista de
+       arriba, y la diferencia se midio. Puesta antes, corre sin canonico en la
+       PRIMERA auditoria de cada documento y entonces no tiene numeros: sobre los
+       doce assessments reales daba 9 avisos de «no declara la supervision» en
+       documentos que SI la declaran en su tabla de unidades. Puesta despues de la
+       extraccion canonica, calcula bien desde la primera pasada cuando hay clave,
+       y sin clave cae al porcentaje declarado junto a una palabra de supervision.
+       No va dentro de if(state.apiKey): sin clave tiene que seguir corriendo. */
+    findings=findings.concat(scanSupervisionRatio(text,state.currentDoc.canonical));
 
     // ---- CRITIC PASS (false-positive reduction) ----
     // A second AI pass reviews the assembled findings, assigns a confidence
@@ -3191,6 +3182,132 @@ function _conductaDelProcedimiento(canonical,formas){
   return null;
 }
 
+/* ──────────────────────────────────────────────────────────────────────────────
+   v2.5 — PROPORCION DE SUPERVISION DEL RBT   (sustituye a la vieja SUPERVISION_10PCT)
+
+   POR QUE SE REESCRIBIO. La regla anterior no calculaba nada. Buscaba la frase
+   /10\s*%|ten percent|minimum.*supervision|supervision.*minimum/ en el DOCUMENTO
+   ENTERO, asi que cualquier «10 %» en cualquier parte la silenciaba. Medida sobre
+   los doce assessments reales disparaba en 0 de 12, y en los doce el «10%» que la
+   callaba NO hablaba de supervision: eran criterios de STO («reduce Non-compliance
+   to 10% of opportunities»), lineas base («a baseline of 10%»), el umbral de
+   fuerza/debilidad del Vineland («<=10%») y porcentajes de reduccion.
+
+   El caso que lo prueba: el documento de Efrain promete «at least 5% of the time
+   of direct services provided per month» —la mitad de lo que la regla decia
+   exigir— y no disparaba, porque mas abajo un STO dice «10% of opportunities».
+   Es peor que las cuatro reglas muertas por U+0008: aquellas callaban, esta
+   AFIRMABA IMPLICITAMENTE que la supervision estaba bien sin haberla mirado.
+
+   EL RANGO. Confirmado por Rolando el 3 dic 2026: la supervision al RBT va del
+   5 al 10 % de las horas semanales asignadas al cliente; cuanto mas cerca del
+   10 % mejor, y dentro del rango esta bien. El SUELO coincide con fuente primaria
+   verificada —BACB RBT Handbook, act. 10/2026, «Ongoing Supervision / Amount of
+   supervision»: «a minimum of 5% of the hours you spend providing behavior-analytic
+   services each calendar month»—, asi que el 5 % se cita y el 10 % se declara
+   convencion del proyecto. NO se atribuye nada al codigo de etica del BACB (no
+   contiene ningun porcentaje) ni a la coverage policy (tampoco: su §4.2.3 remite
+   a CASP sin dar cifra).
+
+   LO QUE NO SE PUEDE MEDIR, Y SE DICE EN LA TARJETA. Rolando senalo que dentro de
+   la sesion de 97155 solo parte del tiempo lleva al RBT delante (se factura
+   97153 XP), de modo que el 97155 solicitado es un TECHO de la supervision real.
+   El modificador XP no aparece en ninguno de los doce documentos, luego eso no es
+   verificable desde el plan. La tarjeta lo advierte en vez de fingir precision.
+
+   HN SUMA. Decision de Rolando: el tiempo del BCaBA (97155 HN) cuenta igual que el
+   del BCBA. Los documentos ya lo presentan sumado («97155/97155 HN combined»).
+
+   POR QUE NO SE PARSEA LA TABLA DE UNIDADES CON REGEX. Se intento y daba numeros
+   falsos: mezclaba totales del periodo de autorizacion (598 h, 702 h, 728 h) con
+   semanales (3 h, 4 h). Misma familia que los falsos positivos de la regla
+   restrictiva. Asi que el numero sale del CANONICO, que ya extrae
+   cpt[].hoursPerWeek; y sin canonico se lee el porcentaje DECLARADO junto a una
+   palabra de supervision, que es un dato explicito y no una reconstruccion.
+   ────────────────────────────────────────────────────────────────────────────── */
+const SUP_FLOOR=0.05;            // suelo verificado: BACB RBT Handbook 10/2026
+const SUP_TARGET=0.10;           // objetivo de calidad: convencion del proyecto
+
+/* Un porcentaje solo cuenta si va seguido de «of … service/treatment/therapy».
+   Eso distingue «5% of the time of direct services» y «10% of direct service
+   hours» de «10% of opportunities», «a baseline of 10%» y «<=10%», que son los
+   que silenciaban la regla vieja. */
+const SUP_PCT_DE_SERVICIO=/(\d{1,3}(?:\.\d+)?)\s*%\s*of\s+(?:the\s+)?(?:total\s+)?(?:time\s+of\s+)?(?:the\s+)?(?:direct\s+|weekly\s+|assigned\s+|client(?:'s|’s)?\s+)*(?:service|treatment|therapy|session|hour)/i;
+const SUP_PALABRA=/\bsupervis\w*|\b97155\b|\bprotocol\s+modification\b/i;
+
+function _supHorasCanonico(canonical,codigo){
+  if(!canonical||!Array.isArray(canonical.cpt))return null;
+  let total=0,visto=false;
+  for(const c of canonical.cpt){
+    const cod=String(c&&c.code||'').replace(/[^0-9]/g,'');
+    if(cod!==codigo)continue;
+    const h=Number(c.hoursPerWeek);
+    if(isFinite(h)&&h>0){total+=h;visto=true;}
+  }
+  return visto?total:null;
+}
+
+/* Porcentaje declarado explicitamente CERCA de una palabra de supervision.
+   El acotado es el arreglo del bug original: nunca se busca en todo el texto. */
+function _supPctDeclarado(text){
+  const VENTANA=260;
+  for(const m of text.matchAll(/\bsupervis\w*|\b97155\b/gi)){
+    const ini=Math.max(0,m.index-VENTANA), fin=Math.min(text.length,m.index+VENTANA);
+    const trozo=text.slice(ini,fin);
+    const p=SUP_PCT_DE_SERVICIO.exec(trozo);
+    if(p){
+      const v=parseFloat(p[1]);
+      if(isFinite(v)&&v>0&&v<=100)return{pct:v/100,frase:p[0],index:ini+p.index};
+    }
+  }
+  return null;
+}
+
+function scanSupervisionRatio(text,canonical){
+  if(!SUP_PALABRA.test(text))return[];   // el documento no habla de supervision
+
+  const h53=_supHorasCanonico(canonical,'97153');
+  const h55=_supHorasCanonico(canonical,'97155');   // incluye HN: suman igual (decision de Rolando)
+
+  let ratio=null,origen='',detalle='';
+  if(h53&&h53>0&&h55!=null){
+    ratio=h55/h53;
+    origen='calculada';
+    detalle=`The plan requests ${h55} h/week of 97155 against ${h53} h/week of 97153 direct treatment, which is ${(ratio*100).toFixed(1)}%.`;
+  }else{
+    const d=_supPctDeclarado(text);
+    if(d){
+      ratio=d.pct; origen='declarada';
+      detalle=`The supervision plan states "${d.frase.trim()}".`;
+    }
+  }
+
+  const CITA=' The 5% floor is the BACB RBT Handbook (updated 10/2026), "Ongoing Supervision — Amount of supervision": "a minimum of 5% of the hours you spend providing behavior-analytic services each calendar month." The 10% target reflects observed Florida practice and is this project\'s convention, not a published payer requirement.';
+  const TECHO=' Note that requested 97155 is an upper bound on the technician\'s supervised time: only part of a protocol-modification session has the RBT present (billed 97153 XP), and no XP breakdown appears in this document.';
+  const base={category:'regulatory_compliance',status:'open',createdAt:Date.now(),ruleId:'SUPERVISION_10PCT'};
+
+  /* Sin numero no se dice nada. Esta regla mide una proporcion; si no puede
+     medirla, callar es lo correcto. Lo que falte por otro lado ya lo cubren
+     FL_ADMIN_ELEMENTS (unitsPerCode, unitsNecessity y supervisorNames, que son
+     elementos verificados del §6.2.2), y duplicarlo solo haria ruido. Afirmar
+     sin medir es justo lo que hacia la regla vieja. */
+  if(ratio==null)return[];
+  if(ratio<SUP_FLOOR){
+    return[{...base,severity:'warning',
+      description:`RBT supervision is below the 5% minimum. ${detalle}`+CITA+(origen==='calculada'?TECHO:''),
+      suggestedAction:`Raise the requested supervision to at least 5% of the direct treatment hours, and justify the amount as medically necessary. Closer to 10% is preferred.`,
+      suggestedRewrite:'The supervising BCBA will provide RBT supervision at a minimum of 5% and a target of 10% of the direct treatment hours authorized for this client each week.'}];
+  }
+  if(ratio>SUP_TARGET){
+    return[{...base,severity:'notice',
+      description:`RBT supervision is above the 5-10% band typically authorized. ${detalle} This is not a clinical defect — more supervision is not a deficiency — but the payer may reduce the requested units, so the medical necessity for this amount should be explicit.`+CITA+(origen==='calculada'?TECHO:''),
+      suggestedAction:'Keep the requested amount if it is clinically justified, and state why this client needs supervision above the usual band.',
+      suggestedRewrite:''}];
+  }
+  return[];   // dentro de 5-10 %: correcto, sin hallazgo
+}
+
+
 function scanRestrictiveInRiskContext(text,docType,canonical){
   const t=String(text==null?'':text);
   if(!t.trim())return[];
@@ -3723,10 +3840,10 @@ const AUDIT_REQUIREMENTS=[
    requisito:'El modificador HN en 97155 y 97156 designa al BCaBA como proveedor; sin HN, al BCBA.',
    reglas:['CPT_HN_MODIFIER_PROVIDER'],
    nota:'No aparece en el texto de la coverage policy leido. La policy si restringe protocol modification y family guidance al Lead Analyst o BCaBA (4.2.2), que es el requisito verificable.'},
-  {id:'BACB_SUPERVISION_10PCT', fuente:'BACB', edicion:'sin verificar', seccion:'sin verificar', verificacion:'busqueda', severidad:'warning',
-   requisito:'Supervision minima del 10 % de las horas de servicio directo del RBT.',
+  {id:'BACB_SUPERVISION_10PCT', fuente:'BACB', edicion:'RBT Handbook, act. 10/2026', seccion:'Ongoing Supervision / Amount of supervision', verificacion:'verificado', severidad:'warning',
+   requisito:'Supervision continua del RBT de al menos el 5 % de las horas de servicio por mes natural. El rango habitual en Florida es 5-10 % de las horas semanales asignadas al cliente, y mas cerca del 10 % es mejor.',
    reglas:['SUPERVISION_10PCT'],
-   nota:'Pendiente de verificar contra el texto vigente del BACB antes de citar una seccion.'},
+   nota:'Verificado el 3 dic 2026 contra el texto literal: «You must obtain ongoing supervision for a minimum of 5% of the hours you spend providing behavior-analytic services each calendar month». OJO con las dos atribuciones que esta fila tuvo antes y eran falsas: el codigo de etica del BACB no contiene NINGUN porcentaje, y la coverage policy de Florida tampoco (su §4.2.3 remite a CASP sin dar cifra). El 10 % como objetivo es convencion del proyecto, confirmada por Rolando contra la practica observada, no un requisito publicado. El id conserva el sufijo 10PCT por compatibilidad con auditorias ya guardadas.'},
   {id:'ABA_PROHIBITED_PROCEDURES', fuente:'Dominio clinico codificado a mano (BACB, CASP)', edicion:'-', seccion:'-', verificacion:'convencion', severidad:'blocker',
    requisito:'Planned ignoring ni ninguna retirada de atencion nunca para agresion, SIB, elopement, destruccion, rabietas o trepar; un procedimiento restrictivo o de retirada de atencion sobre una conducta que puede escalar se alerta y se propone la alternativa congruente con su funcion; response blocking con limite de 10-15 s; DRL nunca para conductas peligrosas; RIRD para automatico/sensorial; los cuidadores no recolectan datos; un reemplazo es valido solo si es funcionalmente equivalente.',
    reglas:['DRL_DANGEROUS','PROH_PLANNED_IGNORING_AGGRESSION','RESPONSE_BLOCKING_DURATION','RESTRICTIVE_IN_RISK_CONTEXT_*','(terminos e intervenciones prohibidas)'],
@@ -3823,7 +3940,7 @@ function verifiedSourcesForPrompt(){
    una retirada de atencion sobre una conducta que PUEDE escalar hasta ser peligrosa sale como warning,
    una tarjeta por procedimiento, con la alternativa congruente con la funcion. Donde el peligro ya esta
    presente callan y mandan los blockers vigentes. Ver scanRestrictiveInRiskContext. */
-const AUDITOR_RULES_VERSION='2026.11.20-1';
+const AUDITOR_RULES_VERSION='2026.12.03-1';
 
 // Desglose del alcance de la IA sobre los hallazgos de una auditoria: cuales
 // vienen de reglas deterministas (regex, sin IA) y cuales de una pasada de IA.
