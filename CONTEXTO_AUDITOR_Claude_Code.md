@@ -1177,3 +1177,86 @@ los cuatro harnesses.
 **Lo que NO se pudo medir, y conviene saberlo:** ninguno de los doce documentos tiene ≤ 10 h/semana de
 directo —van de 23 a 30 h—, así que el suelo absoluto **no está probado contra documentos reales**,
 solo contra casos construidos. Es una regla para un caso que el corpus no contiene.
+
+---
+
+## 1.20 El techo de almacenamiento (v2.6, `AUDITOR_RULES_VERSION` 2026.12.07-1)
+
+Rolando se quedó sin poder subir documentos: *«No se pudo guardar: el almacenamiento del navegador
+está lleno. Elimine documentos o auditorías antiguas desde el administrador de almacenamiento»*.
+Tres problemas encadenados, y los tres están arreglados.
+
+### El diagnóstico
+
+**No era IndexedDB, era localStorage.** El texto completo de cada documento y todas las auditorías
+vivían en `localStorage`, que en Chrome tiene un tope **duro** de ~5 MB. Medido sobre los doce
+assessments reales: **166 KB de texto de media** (rango 101–253 KB). O sea unos **30 documentos sin
+auditar, o unos 15 auditados**, y se acabó. Mientras tanto IndexedDB —con cuota de **3 GB** en la
+misma máquina, y ya en uso— solo guardaba los `.docx` originales.
+
+**El mensaje mandaba a una pantalla inexistente.** «El administrador de almacenamiento» aparecía
+**una sola vez en todo el archivo**: dentro del propio mensaje de error. Nunca se construyó.
+
+**Y `deleteDoc` mentía.** Su `confirm` decía *«Delete this document and any associated audits?»* y la
+función **nunca borraba las auditorías**: quitaba el documento y el `.docx`, y la auditoría se
+quedaba ocupando sitio, huérfana y sin forma de verla ni borrarla desde la interfaz. Por eso Rolando
+borraba documentos y el espacio no volvía. `deleteClient` sí lo hacía bien, lo que hacía el fallo más
+difícil de ver.
+
+### Lo que se hizo
+
+**1. `deleteDoc` cumple lo que promete.** Borra también las auditorías del documento.
+
+**2. Administrador de almacenamiento real** (`openStorageModal`, botón junto a *Backup*): cuánto se
+usa y de cuánto se dispone, cuánto queda en el almacenamiento antiguo, y una tabla por cliente con
+documentos, auditorías y peso, ordenada de mayor a menor. Con `purgeClientAudits`, que **borra solo
+las auditorías y conserva los documentos** — la palanca que faltaba: hasta ahora, para recuperar
+espacio había que borrar el cliente entero y perder también los documentos.
+
+**3. Documentos y auditorías pasan a IndexedDB** (`BIG`), en un almacén nuevo `records`; la base sube
+de versión 1 a 2 y `originals` queda intacto.
+
+### Tres decisiones de diseño, y por qué
+
+**Caché síncrona con escritura diferida.** Las 40 llamadas que leen y escriben documentos y
+auditorías están dentro de funciones **síncronas** (`renderDocuments`, `deleteDoc`, `runAudit`…).
+Convertirlas a `async` sería reescribir medio auditor y arriesgar carreras en cada render. `BIG`
+mantiene un `Map` en memoria: `get` y `set` siguen siendo síncronos y ninguna de las 40 cambia de
+forma; la escritura a IndexedDB sale detrás.
+
+**Red de seguridad hacia localStorage.** Si IndexedDB no está disponible —modo privado,
+almacenamiento bloqueado—, `BIG` cae a `localStorage` y el auditor se comporta **exactamente como
+antes**. Peor que ahora, nunca. Probado bloqueando `indexedDB` antes de cargar la página.
+
+**Las claves pequeñas se quedan donde estaban.** `K_CLIENTS`, `K_API` y `aud_last_sel` siguen en
+localStorage a propósito: el objeto `state` se construye al parsear el script y las necesita de forma
+síncrona, antes de que nada asíncrono haya podido correr. Son kilobytes.
+
+**La migración no borra hasta tener confirmación.** Para cada clave `aud_docs_*` / `aud_audits_*` de
+localStorage: escribir en IndexedDB, **esperar a que confirme**, y solo entonces borrar de
+localStorage. Si IndexedDB falla a mitad, el dato sigue donde estaba. Es idempotente: la segunda
+carga migra cero.
+
+### Medición (`almacen_test.js` y `almacen_fallback.js`, 23 comprobaciones)
+
+Con almacenamiento real, servido por HTTP en Chromium —`file://` no da localStorage utilizable.
+
+- Migración: 3 de 3 claves, localStorage limpio de documentos y auditorías, clientes intactos.
+- Sin pérdida: los 120.000 caracteres de texto y los metadatos llegan enteros.
+- Idempotente: la segunda carga migra 0 y no duplica.
+- `deleteDoc` borra documento **y** auditoría.
+- `purgeClientAudits` borra auditorías y conserva documentos.
+- El panel abre y calcula.
+- **El bug original: 11 MB en 30 documentos, aceptados y persistidos tras recargar.** Antes fallaba
+  por encima de ~5 MB. La cuota medida en esa máquina es de 3 GB.
+- Red de seguridad: con `indexedDB` bloqueado, `BIG` pasa a `ls`, guarda y lee bien, y la aplicación
+  arranca igual.
+
+Regresión verde en `rb_browser`, `restr_browser`, `andamio_browser`, `humo_browser`, `sup_browser` y
+`sup_abs`.
+
+### Lo que conviene saber al actualizar
+
+El archivo hay que dejarlo **en la misma carpeta** que el anterior. El almacenamiento va atado al
+origen; cambiarlo de sitio abre el auditor vacío. La migración corre sola en el primer arranque y el
+panel dice cuántos registros movió.

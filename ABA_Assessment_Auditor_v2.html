@@ -268,6 +268,7 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
     </div>
     <div class="header-actions">
       <button class="btn-icon" onclick="openBackupModal()">Backup</button>
+      <button class="btn-icon" onclick="openStorageModal()">Almacenamiento</button>
       <button class="btn-icon" onclick="openAboutModal()">About</button>
     </div>
   </div>
@@ -545,6 +546,19 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
   </div>
 </div>
 
+<!-- STORAGE MODAL -->
+<div id="storageModal" class="modal-backdrop" onclick="if(event.target===this)closeStorageModal()">
+  <div class="modal" style="max-width:720px">
+    <h2>Almacenamiento</h2>
+    <p style="font-size:12px;color:var(--slate);margin-bottom:1rem;line-height:1.5">Qué ocupa espacio y cómo liberarlo. <strong>Exporte un respaldo antes de borrar nada</strong> — el botón está en Backup.</p>
+    <div id="storageBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="renderStoragePanel()">Recalcular</button>
+      <button class="btn btn-secondary" onclick="closeStorageModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- ABOUT MODAL -->
 <div id="aboutModal" class="modal-backdrop" onclick="if(event.target===this)closeAboutModal()">
   <div class="modal">
@@ -590,20 +604,126 @@ const LS = {
 
 // IndexedDB store for original .docx binaries (Camino 2). Binary belongs in
 // IndexedDB, not localStorage — large quota, no quota-exhaustion failures.
+//
+// v2.6: se anade un SEGUNDO almacen, 'records', para los documentos y las
+// auditorias. Motivo medido: el texto de un assessment pesa 166 KB de media
+// (rango 101-253 KB en los doce reales) y localStorage tiene un tope duro de
+// ~5 MB en Chrome, asi que caben ~30 documentos sin auditar o ~15 auditados.
+// Rolando lo agoto en uso normal y el auditor le dijo que fuera a un
+// "administrador de almacenamiento" que no existia. La version de la base sube
+// de 1 a 2; 'originals' se conserva intacto.
 const IDB={
   _db:null,
   open(){
     if(this._db)return Promise.resolve(this._db);
     return new Promise((res,rej)=>{
-      const req=indexedDB.open('aud_files',1);
-      req.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('originals'))db.createObjectStore('originals');};
+      const req=indexedDB.open('aud_files',2);
+      req.onupgradeneeded=e=>{
+        const db=e.target.result;
+        if(!db.objectStoreNames.contains('originals'))db.createObjectStore('originals');
+        if(!db.objectStoreNames.contains('records'))db.createObjectStore('records');
+      };
       req.onsuccess=e=>{this._db=e.target.result;res(this._db);};
       req.onerror=e=>rej(e.target.error);
     });
   },
   async put(key,blob){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('originals','readwrite');tx.objectStore('originals').put(blob,key);tx.oncomplete=()=>res(true);tx.onerror=e=>rej(e.target.error);});},
   async get(key){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('originals','readonly');const r=tx.objectStore('originals').get(key);r.onsuccess=()=>res(r.result||null);r.onerror=e=>rej(e.target.error);});},
-  async del(key){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('originals','readwrite');tx.objectStore('originals').delete(key);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);});}
+  async del(key){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('originals','readwrite');tx.objectStore('originals').delete(key);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);});},
+  // --- almacen 'records': JSON de documentos y auditorias ---
+  async putRec(key,val){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('records','readwrite');tx.objectStore('records').put(val,key);tx.oncomplete=()=>res(true);tx.onerror=e=>rej(e.target.error);});},
+  async delRec(key){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('records','readwrite');tx.objectStore('records').delete(key);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);});},
+  async allRec(){const db=await this.open();return new Promise((res,rej)=>{
+    const tx=db.transaction('records','readonly'),os=tx.objectStore('records');
+    const ks=os.getAllKeys(),vs=os.getAll();const out=new Map();
+    tx.oncomplete=()=>{(ks.result||[]).forEach((k,i)=>out.set(k,(vs.result||[])[i]));res(out);};
+    tx.onerror=e=>rej(e.target.error);
+  });}
+};
+
+/* BIG — documentos y auditorias. Cache SINCRONO en memoria con escritura
+   diferida a IndexedDB.
+
+   Por que asi y no llamando a IDB directamente: las 40 llamadas que leen y
+   escriben documentos y auditorias estan dentro de funciones sincronas
+   (renderDocuments, deleteDoc, runAudit...). Convertirlas a async seria
+   reescribir medio auditor y arriesgar condiciones de carrera en cada render.
+   Con el cache, get() y set() siguen siendo sincronos y nada mas cambia; la
+   escritura a IndexedDB sale detras, sin bloquear.
+
+   SIEMPRE con red de seguridad: si IndexedDB no esta disponible (modo privado,
+   almacenamiento bloqueado, file:// en algun navegador), BIG cae a localStorage
+   y el auditor se comporta exactamente como antes. Peor que ahora, nunca.
+
+   Las claves pequenas —K_CLIENTS, K_API, aud_last_sel— se quedan en
+   localStorage a proposito: el objeto `state` se construye al parsear el script
+   y las necesita de forma sincrona, antes de que nada asincrono haya podido
+   correr. Son kilobytes, no son el problema. */
+const BIG={
+  _mem:new Map(),
+  _modo:'ls',          // 'idb' cuando init() lo consigue; 'ls' si no
+  _ultimoError:null,
+  migrado:0,           // cuantas claves se migraron en este arranque
+
+  async init(){
+    try{
+      const guardadas=await IDB.allRec();
+      this._mem=guardadas instanceof Map?guardadas:new Map();
+      this._modo='idb';
+    }catch(e){
+      this._modo='ls'; this._ultimoError=e&&e.message||String(e);
+      console.warn('BIG: IndexedDB no disponible, se sigue con localStorage.',e);
+      return false;
+    }
+    // Migracion desde localStorage, una sola vez por clave y sin perder nada:
+    // solo se borra de localStorage DESPUES de que IndexedDB confirme.
+    try{
+      const pendientes=[];
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k&&(k.indexOf('aud_docs_')===0||k.indexOf('aud_audits_')===0))pendientes.push(k);
+      }
+      for(const k of pendientes){
+        if(this._mem.has(k)){ try{localStorage.removeItem(k)}catch{} ; continue; }
+        let v=null;
+        try{ const raw=localStorage.getItem(k); v=raw?JSON.parse(raw):null; }catch{ continue; }
+        if(v==null)continue;
+        await IDB.putRec(k,v);        // si esto lanza, NO se borra de localStorage
+        this._mem.set(k,v);
+        try{ localStorage.removeItem(k) }catch{}
+        this.migrado++;
+      }
+    }catch(e){
+      console.warn('BIG: migracion incompleta, los datos siguen en localStorage.',e);
+    }
+    return true;
+  },
+
+  get(k){
+    if(this._modo!=='idb')return LS.get(k);
+    if(this._mem.has(k))return this._mem.get(k);
+    return LS.get(k);            // por si quedo algo sin migrar
+  },
+
+  /* Devuelve true como LS.set, pero el exito real es el del cache: la escritura
+     a IndexedDB va detras. Un fallo ahi se avisa por consola y no se pierde la
+     sesion en curso, porque el dato esta en memoria. */
+  set(k,v){
+    if(this._modo!=='idb')return LS.set(k,v);
+    this._mem.set(k,v);
+    IDB.putRec(k,v).catch(e=>{
+      this._ultimoError=e&&e.message||String(e);
+      console.error('BIG: no se pudo persistir',k,e);
+    });
+    return true;
+  },
+
+  del(k){
+    this._mem.delete(k);
+    if(this._modo!=='idb'){LS.del(k);return;}
+    IDB.delRec(k).catch(()=>{});
+    LS.del(k);                   // limpia un resto sin migrar, si lo hubiera
+  }
 };
 
 // Lazy-load JSZip (used only when generating a tracked-changes document)
@@ -1374,8 +1494,8 @@ function renderClients(){
   }
   empty.style.display='none';
   grid.innerHTML=state.clients.map(c=>{
-    const docs=LS.get(K_DOCS(c.id))||[];
-    const audits=LS.get(K_AUDITS(c.id))||[];
+    const docs=BIG.get(K_DOCS(c.id))||[];
+    const audits=BIG.get(K_AUDITS(c.id))||[];
     return `<div class="client-card ${state.activeClientId===c.id?'active':''}" onclick="selectClient('${c.id}')">
       <div class="code">${escapeHtml(c.clientCode)}</div>
       <div class="name">${escapeHtml(c.hint||c.clientCode)}</div>
@@ -1477,7 +1597,7 @@ function renderDocuments(){
   const header=`<div class="panel" style="margin-bottom:1.5rem;background:var(--accent-bg);border-color:var(--accent-soft)"><div style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><div><div style="font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase">Active client</div><div style="font-family:var(--serif);font-size:18px;color:var(--ink);margin-top:2px">${escapeHtml(c.hint||c.clientCode)} <span style="font-family:var(--mono);font-size:12px;color:var(--slate)">· ${escapeHtml(c.clientCode)}</span></div><div style="font-size:12px;color:var(--slate);margin-top:2px">${escapeHtml(c.agency||'')} ${c.diagnosis?'· '+escapeHtml(c.diagnosis):''}</div></div><button class="btn btn-secondary btn-small" onclick="changeClient()">← Change client</button></div></div>`;
   document.getElementById('docClientHeader').innerHTML=header;
   
-  const docs=LS.get(K_DOCS(state.activeClientId))||[];
+  const docs=BIG.get(K_DOCS(state.activeClientId))||[];
   const list=document.getElementById('docList');
   const empty=document.getElementById('docEmpty');
   
@@ -1518,7 +1638,7 @@ function changeClient(){
 }
 
 function viewDoc(docId){
-  const docs=LS.get(K_DOCS(state.activeClientId))||[];
+  const docs=BIG.get(K_DOCS(state.activeClientId))||[];
   const d=docs.find(x=>x.id===docId);
   if(!d)return;
   const preview=document.getElementById('docPreview');
@@ -1529,7 +1649,7 @@ function viewDoc(docId){
 
 function selectDoc(docId){
   state.activeDocId=docId;
-  const docs=LS.get(K_DOCS(state.activeClientId))||[];
+  const docs=BIG.get(K_DOCS(state.activeClientId))||[];
   state.currentDoc=docs.find(x=>x.id===docId);
   LS.set('aud_last_sel',{clientId:state.activeClientId,docId:docId});
   // Load the most recent saved audit for this document (if any), so leaving and
@@ -1545,7 +1665,7 @@ function loadSavedAuditForCurrentDoc(){
   state.findingChats={};
   state.findingChatBusy={};
   if(!state.currentDoc)return false;
-  const audits=LS.get(K_AUDITS(state.activeClientId))||[];
+  const audits=BIG.get(K_AUDITS(state.activeClientId))||[];
   const saved=audits.find(a=>a.docId===state.currentDoc.id);
   if(!saved)return false;
   state.currentAudit=saved;
@@ -1554,9 +1674,18 @@ function loadSavedAuditForCurrentDoc(){
 
 function deleteDoc(docId){
   if(!confirm('Delete this document and any associated audits?'))return;
-  let docs=LS.get(K_DOCS(state.activeClientId))||[];
+  let docs=BIG.get(K_DOCS(state.activeClientId))||[];
   docs=docs.filter(d=>d.id!==docId);
-  LS.set(K_DOCS(state.activeClientId),docs);
+  BIG.set(K_DOCS(state.activeClientId),docs);
+  /* BUG CORREGIDO (7 dic 2026). El confirm de arriba lleva desde el principio
+     prometiendo borrar "any associated audits" y la funcion nunca las borraba:
+     quitaba el documento y el .docx original, y la auditoria se quedaba
+     ocupando sitio para siempre, huerfana y sin forma de verla ni borrarla
+     desde la interfaz. Rolando agoto el almacenamiento, borro documentos para
+     hacer hueco, y el hueco no aparecia. Una auditoria pesa lo que sus
+     hallazgos, contextos, canonico y andamios: no es un resto pequeno. */
+  const audits=(BIG.get(K_AUDITS(state.activeClientId))||[]).filter(a=>a.docId!==docId);
+  BIG.set(K_AUDITS(state.activeClientId),audits);
   IDB.del('orig_'+docId).catch(()=>{});
   if(state.activeDocId===docId){state.activeDocId=null;state.currentDoc=null;state.currentAudit=null}
   renderDocuments();
@@ -1624,7 +1753,7 @@ async function handleFileUpload(event){
     const docType=await classifyDocumentLocally(text);
 
     setProgress(90,'Guardando...');
-    const docs=LS.get(K_DOCS(state.activeClientId))||[];
+    const docs=BIG.get(K_DOCS(state.activeClientId))||[];
     const docObj={
       id:uid(),
       filename:file.name,
@@ -1638,12 +1767,12 @@ async function handleFileUpload(event){
     };
     docs.unshift(docObj);
     // Guard 5: detect localStorage write failure (quota) instead of failing silently
-    const ok=LS.set(K_DOCS(state.activeClientId),docs);
+    const ok=BIG.set(K_DOCS(state.activeClientId),docs);
     if(ok===false){
-      throw new Error('No se pudo guardar: el almacenamiento del navegador está lleno. Elimine documentos o auditorías antiguas desde el administrador de almacenamiento y vuelva a intentarlo.');
+      throw new Error('No se pudo guardar: el almacenamiento del navegador está lleno. Abra Respaldo → Almacenamiento para ver qué ocupa espacio y liberar el de un cliente, y vuelva a intentarlo.');
     }
     // Verify it actually persisted
-    const check=LS.get(K_DOCS(state.activeClientId))||[];
+    const check=BIG.get(K_DOCS(state.activeClientId))||[];
     if(!check.find(d=>d.id===docObj.id)){
       throw new Error('El documento no se guardó (posible falta de espacio en el navegador). Libere espacio y reintente.');
     }
@@ -1659,9 +1788,9 @@ async function handleFileUpload(event){
         await IDB.put('orig_'+docObj.id, file);
         docObj.hasOriginal=true;
         // re-persist the flag
-        const d2=LS.get(K_DOCS(state.activeClientId))||[];
+        const d2=BIG.get(K_DOCS(state.activeClientId))||[];
         const i2=d2.findIndex(d=>d.id===docObj.id);
-        if(i2>=0){d2[i2]=docObj;LS.set(K_DOCS(state.activeClientId),d2);}
+        if(i2>=0){d2[i2]=docObj;BIG.set(K_DOCS(state.activeClientId),d2);}
       }catch(e){console.warn('Could not store original binary:',e);}
     }
 
@@ -1929,9 +2058,9 @@ async function runAudit(){
           state.currentDoc.canonical=canonical;
           // Persist onto the stored doc
           try{
-            const docs=LS.get(K_DOCS(state.activeClientId))||[];
+            const docs=BIG.get(K_DOCS(state.activeClientId))||[];
             const di=docs.findIndex(d=>d.id===state.currentDoc.id);
-            if(di>=0){docs[di]=state.currentDoc;LS.set(K_DOCS(state.activeClientId),docs);}
+            if(di>=0){docs[di]=state.currentDoc;BIG.set(K_DOCS(state.activeClientId),docs);}
           }catch(persistErr){console.warn('Could not persist canonical extraction:',persistErr);}
         }catch(err){
           console.error('Canonical extraction failed:',err);
@@ -2210,7 +2339,7 @@ async function runAudit(){
     // carried: if a fixed issue is detected again, it is genuinely still present
     // and must surface as open.
     try{
-      const prevAudits=LS.get(K_AUDITS(state.activeClientId))||[];
+      const prevAudits=BIG.get(K_AUDITS(state.activeClientId))||[];
       const prev=prevAudits.find(a=>a.docId===state.currentDoc.id);
       if(prev&&Array.isArray(prev.findings)){
         const keyOf=f=>(f.ruleId||'')+'|'+((f.matchedText||'').toLowerCase().replace(/\s+/g,' ').trim().slice(0,80));
@@ -2249,11 +2378,11 @@ async function runAudit(){
     };
     state.currentAudit.usage=summarizeUsage(state.usageLog); // per-pass API cost snapshot
 
-    const audits=LS.get(K_AUDITS(state.activeClientId))||[];
+    const audits=BIG.get(K_AUDITS(state.activeClientId))||[];
     // Replace any prior audit for this same document (keep one per doc, the latest)
     const filtered=audits.filter(a=>a.docId!==state.currentDoc.id);
     filtered.unshift({...state.currentAudit,docFilename:state.currentDoc.filename});
-    LS.set(K_AUDITS(state.activeClientId),filtered);
+    BIG.set(K_AUDITS(state.activeClientId),filtered);
     
     setTimeout(()=>{
       progress.classList.add('hidden');
@@ -4024,7 +4153,7 @@ function verifiedSourcesForPrompt(){
    una retirada de atencion sobre una conducta que PUEDE escalar hasta ser peligrosa sale como warning,
    una tarjeta por procedimiento, con la alternativa congruente con la funcion. Donde el peligro ya esta
    presente callan y mandan los blockers vigentes. Ver scanRestrictiveInRiskContext. */
-const AUDITOR_RULES_VERSION='2026.12.03-3';
+const AUDITOR_RULES_VERSION='2026.12.07-1';
 
 // Desglose del alcance de la IA sobre los hallazgos de una auditoria: cuales
 // vienen de reglas deterministas (regex, sin IA) y cuales de una pasada de IA.
@@ -6550,9 +6679,9 @@ function commitUsageToAudit(){
   if(!state.currentAudit)return;
   state.currentAudit.usage=summarizeUsage(state.usageLog);
   try{
-    const audits=LS.get(K_AUDITS(state.activeClientId))||[];
+    const audits=BIG.get(K_AUDITS(state.activeClientId))||[];
     const i=audits.findIndex(a=>a.id===state.currentAudit.id);
-    if(i>=0){audits[i].usage=state.currentAudit.usage;LS.set(K_AUDITS(state.activeClientId),audits);}
+    if(i>=0){audits[i].usage=state.currentAudit.usage;BIG.set(K_AUDITS(state.activeClientId),audits);}
   }catch(_){/* usage snapshot is best-effort */}
 }
 function _fmtInt(n){return (n||0).toLocaleString('en-US');}
@@ -8151,20 +8280,20 @@ function resolveFinding(findingId,newStatus){
   
   f.status=newStatus;
   
-  const audits=LS.get(K_AUDITS(state.activeClientId))||[];
+  const audits=BIG.get(K_AUDITS(state.activeClientId))||[];
   const auditIdx=audits.findIndex(a=>a.id===state.currentAudit.id);
   if(auditIdx>=0){
     audits[auditIdx]=state.currentAudit;
-    LS.set(K_AUDITS(state.activeClientId),audits);
+    BIG.set(K_AUDITS(state.activeClientId),audits);
   }
   renderFindings();
 }
 
 function persistCurrentAudit(){
   if(!state.currentAudit)return;
-  const audits=LS.get(K_AUDITS(state.activeClientId))||[];
+  const audits=BIG.get(K_AUDITS(state.activeClientId))||[];
   const i=audits.findIndex(a=>a.id===state.currentAudit.id);
-  if(i>=0){audits[i]=state.currentAudit;LS.set(K_AUDITS(state.activeClientId),audits);}
+  if(i>=0){audits[i]=state.currentAudit;BIG.set(K_AUDITS(state.activeClientId),audits);}
 }
 
 // Toggle whether a finding's correction is approved for the correction sheet
@@ -9330,7 +9459,7 @@ function renderWhatIfResult(r,input){
 }
 
 // ===== Reassessment diff (compare current plan structure with a prior plan) =====
-function getClientDocs(clientId){ return LS.get(K_DOCS(clientId))||[]; }
+function getClientDocs(clientId){ return BIG.get(K_DOCS(clientId))||[]; }
 function toggleReassessDiff(){
   const panel=document.getElementById('diffPanel');
   const btn=document.getElementById('diffBtn');
@@ -10879,6 +11008,146 @@ mark{background:#fff9c4}
 /* ============================================================
    BACKUP / RESTORE
    ============================================================ */
+
+/* ============================================================
+   ADMINISTRADOR DE ALMACENAMIENTO  (v2.6)
+   El mensaje de cuota llevaba desde el principio mandando al usuario a "el
+   administrador de almacenamiento", y esa pantalla no existia: la frase
+   aparecia una sola vez en todo el archivo, dentro del propio error. Esto es
+   esa pantalla.
+   ============================================================ */
+
+function _bytesLegibles(n){
+  if(n==null||!isFinite(n))return '—';
+  if(n<1024)return n+' B';
+  if(n<1024*1024)return (n/1024).toFixed(0)+' KB';
+  return (n/1024/1024).toFixed(1)+' MB';
+}
+
+/* Peso aproximado de un valor ya serializado. No pretende ser exacto: sirve
+   para comparar clientes entre si y para ver quien se come el espacio. */
+function _pesoDe(valor){
+  try{ return new Blob([JSON.stringify(valor||null)]).size; }
+  catch{ try{ return JSON.stringify(valor||null).length; }catch{ return 0; } }
+}
+
+function _usoLocalStorage(){
+  let total=0;
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i); const v=localStorage.getItem(k)||'';
+      total += k.length + v.length;
+    }
+  }catch{}
+  return total*2;   // UTF-16: dos bytes por unidad de codigo
+}
+
+async function renderStoragePanel(){
+  const cont=document.getElementById('storageBody');
+  if(!cont)return;
+  cont.innerHTML='<p style="font-size:12px;color:var(--slate)">Calculando…</p>';
+
+  const enIDB = BIG._modo==='idb';
+  let cuota=null,usado=null;
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      const e=await navigator.storage.estimate();
+      cuota=e.quota; usado=e.usage;
+    }
+  }catch{}
+
+  const filas=[];
+  let totalDocs=0,totalAud=0,nDocs=0,nAud=0;
+  for(const c of state.clients){
+    const docs=BIG.get(K_DOCS(c.id))||[];
+    const auds=BIG.get(K_AUDITS(c.id))||[];
+    const pd=_pesoDe(docs), pa=_pesoDe(auds);
+    totalDocs+=pd; totalAud+=pa; nDocs+=docs.length; nAud+=auds.length;
+    filas.push({id:c.id,code:c.clientCode||c.id,docs:docs.length,auds:auds.length,pd,pa,total:pd+pa});
+  }
+  filas.sort((a,b)=>b.total-a.total);
+
+  const ls=_usoLocalStorage();
+  const TOPE_LS=5*1024*1024;
+  const pctLS=Math.min(100,Math.round(ls/TOPE_LS*100));
+
+  let html='';
+
+  html+='<div style="background:var(--paper,#fff);border:1px solid var(--border);border-radius:6px;padding:.9rem 1rem;margin-bottom:1rem">';
+  html+='<div style="font-size:12px;color:var(--slate);margin-bottom:.5rem">'+
+    (enIDB
+      ? 'Los documentos y las auditorías se guardan en <strong>IndexedDB</strong>, que tiene mucho más espacio que el almacenamiento antiguo.'
+      : '<strong>Atención:</strong> IndexedDB no está disponible en este navegador, así que se está usando el almacenamiento antiguo, limitado a unos 5 MB.')+
+    '</div>';
+  if(enIDB&&usado!=null){
+    html+='<div style="font-size:13px"><strong>'+_bytesLegibles(usado)+'</strong> usados'+
+      (cuota?(' de '+_bytesLegibles(cuota)+' disponibles'):'')+'</div>';
+  }
+  html+='<div style="font-size:12px;color:var(--slate);margin-top:.35rem">Almacenamiento antiguo (localStorage): '+
+    _bytesLegibles(ls)+' de ~5 MB ('+pctLS+' %)'+(enIDB?' — ya solo guarda clientes y preferencias.':'')+'</div>';
+  if(BIG.migrado>0){
+    html+='<div style="font-size:12px;color:var(--ok,#1f6b3a);margin-top:.35rem">Se migraron '+BIG.migrado+' registro(s) al abrir esta versión.</div>';
+  }
+  html+='</div>';
+
+  html+='<div style="font-size:12px;color:var(--slate);margin-bottom:.5rem">'+
+    state.clients.length+' cliente(s) · '+nDocs+' documento(s) · '+nAud+' auditoría(s) · '+
+    _bytesLegibles(totalDocs+totalAud)+' en total</div>';
+
+  if(!filas.length){
+    html+='<p style="font-size:12px;color:var(--slate)">No hay clientes todavía.</p>';
+  }else{
+    html+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">';
+    html+='<thead><tr style="text-align:left;border-bottom:2px solid var(--border)">'+
+      '<th style="padding:.4rem .5rem">Cliente</th>'+
+      '<th style="padding:.4rem .5rem">Docs</th>'+
+      '<th style="padding:.4rem .5rem">Audit.</th>'+
+      '<th style="padding:.4rem .5rem">Tamaño</th>'+
+      '<th style="padding:.4rem .5rem">Liberar</th></tr></thead><tbody>';
+    for(const f of filas){
+      html+='<tr style="border-bottom:1px solid var(--border)">'+
+        '<td style="padding:.4rem .5rem"><strong>'+escapeHtml(f.code)+'</strong></td>'+
+        '<td style="padding:.4rem .5rem">'+f.docs+'</td>'+
+        '<td style="padding:.4rem .5rem">'+f.auds+'</td>'+
+        '<td style="padding:.4rem .5rem" title="'+_bytesLegibles(f.pd)+' en documentos, '+_bytesLegibles(f.pa)+' en auditorías">'+_bytesLegibles(f.total)+'</td>'+
+        '<td style="padding:.4rem .5rem">'+
+          (f.auds?('<button class="btn btn-secondary" style="padding:.15rem .5rem;font-size:11px" onclick="purgeClientAudits(\''+f.id+'\')">Borrar auditorías ('+_bytesLegibles(f.pa)+')</button>'):'<span style="color:var(--slate-soft)">—</span>')+
+        '</td></tr>';
+    }
+    html+='</tbody></table></div>';
+    html+='<p style="font-size:11px;color:var(--slate-soft);margin-top:.75rem;line-height:1.5">'+
+      'Borrar las auditorías de un cliente conserva sus documentos: se pueden volver a auditar, '+
+      'pero eso vuelve a gastar créditos de API. Para borrar un cliente entero, use el botón de su '+
+      'ficha en la pestaña Clients. <strong>Exporte un respaldo antes de borrar nada.</strong></p>';
+  }
+
+  cont.innerHTML=html;
+}
+
+/* Borra solo las auditorias de un cliente y deja los documentos. Es la palanca
+   que faltaba: hasta ahora, para recuperar espacio habia que borrar el cliente
+   entero y perder tambien los documentos. */
+function purgeClientAudits(clientId){
+  const c=state.clients.find(x=>x.id===clientId);
+  if(!c)return;
+  const auds=BIG.get(K_AUDITS(clientId))||[];
+  if(!auds.length)return;
+  if(!confirm('Borrar las '+auds.length+' auditoría(s) de "'+(c.clientCode||clientId)+'"?\n\nLos documentos se conservan y se pueden volver a auditar, pero eso gastará créditos de API otra vez.\n\nEsto no se puede deshacer.'))return;
+  BIG.del(K_AUDITS(clientId));
+  if(state.activeClientId===clientId){state.currentAudit=null;}
+  renderStoragePanel();
+  renderClients();
+}
+
+function openStorageModal(){
+  const m=document.getElementById('storageModal');
+  if(m){m.classList.add('show');renderStoragePanel();}
+}
+function closeStorageModal(){
+  const m=document.getElementById('storageModal');
+  if(m)m.classList.remove('show');
+}
+
 function openBackupModal(){document.getElementById('backupModal').classList.add('show')}
 function closeBackupModal(){document.getElementById('backupModal').classList.remove('show')}
 function openAboutModal(){document.getElementById('aboutModal').classList.add('show')}
@@ -10894,8 +11163,8 @@ function exportBackup(){
     audits:{}
   };
   for(const c of state.clients){
-    backup.documents[c.id]=LS.get(K_DOCS(c.id))||[];
-    backup.audits[c.id]=LS.get(K_AUDITS(c.id))||[];
+    backup.documents[c.id]=BIG.get(K_DOCS(c.id))||[];
+    backup.audits[c.id]=BIG.get(K_AUDITS(c.id))||[];
   }
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
   const a=document.createElement('a');
@@ -10910,8 +11179,8 @@ function exportClient(clientId){
   const c=state.clients.find(x=>x.id===clientId);
   if(!c){alert('Client not found.');return}
   
-  const docs=LS.get(K_DOCS(c.id))||[];
-  const audits=LS.get(K_AUDITS(c.id))||[];
+  const docs=BIG.get(K_DOCS(c.id))||[];
+  const audits=BIG.get(K_AUDITS(c.id))||[];
   
   const backup={
     version:1,
@@ -10934,13 +11203,13 @@ function exportClient(clientId){
 function deleteClient(clientId){
   const c=state.clients.find(x=>x.id===clientId);
   if(!c)return;
-  const docs=LS.get(K_DOCS(c.id))||[];
-  const audits=LS.get(K_AUDITS(c.id))||[];
+  const docs=BIG.get(K_DOCS(c.id))||[];
+  const audits=BIG.get(K_AUDITS(c.id))||[];
   const msg=`Delete client "${c.clientCode}" and all associated data?\n\n${docs.length} document(s) and ${audits.length} audit(s) will also be deleted permanently.\n\nThis cannot be undone. Consider exporting this client first.`;
   if(!confirm(msg))return;
   
-  LS.del(K_DOCS(c.id));
-  LS.del(K_AUDITS(c.id));
+  BIG.del(K_DOCS(c.id));
+  BIG.del(K_AUDITS(c.id));
   state.clients=state.clients.filter(x=>x.id!==clientId);
   LS.set(K_CLIENTS,state.clients);
   
@@ -10970,14 +11239,14 @@ function restoreBackup(event){
         if(!confirm(msg))return;
         
         for(const c of state.clients){
-          LS.del(K_DOCS(c.id));
-          LS.del(K_AUDITS(c.id));
+          BIG.del(K_DOCS(c.id));
+          BIG.del(K_AUDITS(c.id));
         }
         
         state.clients=data.clients;
         LS.set(K_CLIENTS,state.clients);
-        for(const[cid,docs]of Object.entries(data.documents||{}))LS.set(K_DOCS(cid),docs);
-        for(const[cid,audits]of Object.entries(data.audits||{}))LS.set(K_AUDITS(cid),audits);
+        for(const[cid,docs]of Object.entries(data.documents||{}))BIG.set(K_DOCS(cid),docs);
+        for(const[cid,audits]of Object.entries(data.audits||{}))BIG.set(K_AUDITS(cid),audits);
         
         state.activeClientId=null;
         state.activeDocId=null;
@@ -11008,12 +11277,12 @@ function restoreBackup(event){
           
           const oldDocs=(data.documents&&data.documents[ic.id])||[];
           if(oldDocs.length){
-            LS.set(K_DOCS(newId),oldDocs.map(d=>({...d,id:uid()})));
+            BIG.set(K_DOCS(newId),oldDocs.map(d=>({...d,id:uid()})));
           }
           
           const oldAudits=(data.audits&&data.audits[ic.id])||[];
           if(oldAudits.length){
-            LS.set(K_AUDITS(newId),oldAudits.map(a=>({...a,id:uid()})));
+            BIG.set(K_AUDITS(newId),oldAudits.map(a=>({...a,id:uid()})));
           }
           
           imported++;
@@ -11036,19 +11305,29 @@ function restoreBackup(event){
 /* ============================================================
    INIT
    ============================================================ */
-renderApiBanner();
-renderClients();
+/* v2.6: el arranque ESPERA a BIG.init(). Antes de eso no se puede pintar nada,
+   porque los documentos y las auditorias ya no estan en localStorage sino en
+   IndexedDB, y leerlos es asincrono. init() tambien migra lo que quedara en
+   localStorage de versiones anteriores, y si IndexedDB falla cae a localStorage
+   sin romper nada. */
+(async function arrancar(){
+  try{ await BIG.init(); }
+  catch(e){ console.error('BIG.init fallo; se sigue con localStorage.',e); }
+  renderApiBanner();
+  renderClients();
+  restoreLastSelection();
+})();
 
 // Restore the last client/document selection (and its saved audit) after a
 // reload, so a completed audit — already paid for in API credits — is not lost.
-(function restoreLastSelection(){
+function restoreLastSelection(){
   try{
     const sel=LS.get('aud_last_sel');
     if(!sel||!sel.clientId)return;
     if(!state.clients.find(c=>c.id===sel.clientId))return;
     state.activeClientId=sel.clientId;
     if(sel.docId){
-      const docs=LS.get(K_DOCS(sel.clientId))||[];
+      const docs=BIG.get(K_DOCS(sel.clientId))||[];
       const doc=docs.find(d=>d.id===sel.docId);
       if(doc){
         state.activeDocId=sel.docId;
@@ -11062,7 +11341,7 @@ renderClients();
     renderClients();
     switchTab('documents');
   }catch(e){/* non-fatal */}
-})();
+}
 
 </script>
 
