@@ -1135,3 +1135,45 @@ Las dos lecturas son defendibles y cambian el resultado:
 Mi recomendación es la 2, porque la plantilla es justo el tipo de defecto sistémico que el auditor
 debería hacer visible, y porque hoy depende de tener clave de API para no verlo. Pero no se ha
 tocado: §6.
+
+### 1.19 ter — Suelo absoluto, y el párrafo de justificación (versión 2026.12.03-3)
+
+Rolando aportó el 3 dic. 2026 el párrafo con **la página: CASP (2024, p. 60)**. Tres cambios.
+
+**1. El párrafo entra como `suggestedRewrite` (`SUP_PARRAFO`).** Es su redacción, no cita literal de
+CASP: prosa de assessment que cita a CASP 2024 p. 60 y a AHCA 2024 §4.2.3. Va en los dos caminos que
+piden reescritura. Es la dirección que él mismo endosó — *«si el mismo motor le ahorrara trabajo… lo
+usaría por egoísmo»*: lo que ahorra trabajo es entregar el párrafo escrito, no pedir que lo escriban.
+
+**2. Suelo absoluto en horas** (`SUP_MIN_ABS_HORAS=1`, `SUP_DIRECTO_BAJO=10`, `SUP_MAX_ABS_HORAS=2`).
+Con diez horas semanales de directo o menos, CASP indica de una a dos horas de supervisión **sea cual
+sea el ratio**. Una regla proporcional no lo ve, y falla en las dos direcciones:
+
+- 0,8 h sobre 8 h = 10 %, dentro de banda, pero **incumple** el mínimo de una hora.
+- 2 h sobre 5 h = 40 %, que pasaría del techo del 20 % **sin ser un defecto**.
+
+Por eso con directo bajo ese bloque decide y el ratio no manda. Si pasa de 2 h, cae al chequeo de
+techo normal.
+
+**3. El escape de fade/step down, y por qué se acotó a la frase.** CASP exime el mínimo si la
+reducción se documenta como fade o step down. Primera versión: ventana de ±220 caracteres alrededor de
+una palabra de supervisión. **Medida y descartada**: el «Transition (fading) plan» que el §6.2.2 exige
+en **todos** los assessments cae a un par de frases del plan de supervisión y colaba como excusa. Que
+los servicios se desvanezcan al alta no documenta que la supervisión de este recipient sea menor de
+una hora. Ahora las dos cosas tienen que caer en la **misma frase**.
+
+Comprobado: el escape se activa en **0 de los 12** documentos reales — está ajustado, no es un
+salvoconducto.
+
+**Un error de orden que la medición cazó.** La primera versión ponía el chequeo del mínimo absoluto
+antes del de ratio, pero cuando había fade declarado el caso **caía al chequeo de ratio y disparaba
+igual** (0,5 h sobre 8 h = 6,25 %). El fade tiene que eximir el tramo entero, no solo el mínimo
+absoluto. Se vio porque el harness tenía el caso; sin él habría pasado.
+
+**Medición** (`sup_abs.js`, 10 casos + `sup_browser.js`): los diez bordes correctos, incluidos 10 h
+con 1 h (justo en los dos límites) y 5 h con 2 h (40 % que **no** debe disparar). Regresión verde en
+los cuatro harnesses.
+
+**Lo que NO se pudo medir, y conviene saberlo:** ninguno de los doce documentos tiene ≤ 10 h/semana de
+directo —van de 23 a 30 h—, así que el suelo absoluto **no está probado contra documentos reales**,
+solo contra casos construidos. Es una regla para un caso que el corpus no contiene.

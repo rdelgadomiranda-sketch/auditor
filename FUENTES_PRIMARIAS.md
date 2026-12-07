@@ -239,6 +239,49 @@ El que sostiene la regla nueva de procedimiento restrictivo (§1.17 del contexto
 Y el que sostiene el criterio de alta es **2.08**: «Before providing services, they clearly
 describe the scope of services and specify the conditions under which services will end.»
 
+
+---
+
+## 3 ter. CASP, ABA Practice Guidelines 3.ª ed. (2024) — aportado por Rolando
+
+| | |
+|---|---|
+| **Estado** | **APORTADO POR ROLANDO** — estado intermedio, ver abajo |
+| **Fecha** | 3 de diciembre de 2026 |
+| **Procedencia** | Documentos del *Proyecto Analistas* de Rolando, en claude.ai |
+| **Referencia que da** | CASP (2024), **p. 60** |
+
+**Por qué no dice VERIFICADO.** El documento no se abrió en esta sesión y no se pudo:
+`casproviders.org` responde «This request has been blocked by the Web Application Firewall policy»
+tanto a `curl` como a un **Chromium real** —bloquean el rango de IP, no el agente—, `WebFetch` no
+resuelve el host, y la guía está bajo acuerdo de licencia. Lo que hay es la **redacción de Rolando
+citando a CASP**, no el texto de CASP. Es más fuerte que una búsqueda web y más débil que un PDF
+leído aquí, y merece su propio estado en vez de blanquearse como verificado.
+
+**Lo que establece, según esa fuente:**
+
+- **Ratio de supervisión de caso: una a dos horas por cada diez de tratamiento directo** (10–20 %).
+- Es **estándar general, no techo**. La cantidad responde a la necesidad individual del recipient.
+- Sube cuando hay **barreras de adquisición** que obligan a adaptar la programación, **conducta
+  severa** que pide más vigilancia por seguridad, o **adquisición rápida** que pide ajustes de
+  protocolo más frecuentes.
+- Acercarse al extremo bajo es apropiado **solo** si se anticipan pocos ajustes, hay un **step down**
+  planificado, o la meta principal es **mantenimiento** del funcionamiento actual.
+- **Suelo absoluto:** con diez horas semanales de directo o menos, siguen indicadas de una a dos horas
+  semanales de supervisión, **salvo que se documente como parte de un fade o step down**.
+- Carga de referencia: un analista a tiempo completo de 40 h puede dar 100–150 h mensuales de
+  supervisión de caso, sosteniendo 500–1500 h mensuales de tratamiento directo.
+- **Proporción BCBA/BCaBA:** si el analista aporta consistentemente **menos del 25 %** de la
+  supervisión de caso a lo largo de su caseload, debe existir justificación de peso. *(No
+  implementado; ver §10 del contexto.)*
+
+**Y lo que Florida añade sobre facturación**, de la misma consulta: el supervisor puede ser
+reembolsado por observar al supervisado implementando el behavior plan, y **el supervisado no será
+reembolsado cuando el supervisor lo sea por el mismo periodo**. *(No implementado.)*
+
+**Para que suba a VERIFICADO** hace falta el texto literal de la p. 60 con sus comillas, o abrir el
+PDF. Lo primero es trivial si Rolando lo tiene delante.
+
 ---
 
 ## 4. La cadena normativa, en un párrafo
@@ -261,7 +304,7 @@ Honestidad sobre los huecos, que es la mitad del valor de este archivo.
 
 | Fuente | Por qué no | Qué depende de ella |
 |---|---|---|
-| **CASP, practice standards vigentes** (*ABA Practice Guidelines* 3.ª ed., 2024) | **Inalcanzable por las dos rutas de red.** El sitio responde «This request has been blocked by the Web Application Firewall policy» a `curl` *y* a un Chromium real, así que bloquean el rango de IP, no el agente. Y `WebFetch`, que usa otra ruta, no resuelve el host. Además CASP exige **acuerdo de licencia** antes de dar acceso (gratuito para uso educativo: se pide el formulario y lo mandan por correo). | Si el 10 % existe, está aquí: es el único de los tres documentos que no se pudo leer. **Lo puede traer Rolando en minutos** con el formulario educativo, o con su copia si ya la tiene. |
+| **CASP, practice standards vigentes** (*ABA Practice Guidelines* 3.ª ed., 2024) | **PARCIALMENTE RESUELTO el 3 dic. 2026** — ver sección 3 ter. El documento sigue sin abrirse aquí: **inalcanzable por las dos rutas de red.** El sitio responde «This request has been blocked by the Web Application Firewall policy» a `curl` *y* a un Chromium real, así que bloquean el rango de IP, no el agente. Y `WebFetch`, que usa otra ruta, no resuelve el host. Además CASP exige **acuerdo de licencia** antes de dar acceso (gratuito para uso educativo: se pide el formulario y lo mandan por correo). | Si el 10 % existe, está aquí: es el único de los tres documentos que no se pudo leer. **Lo puede traer Rolando en minutos** con el formulario educativo, o con su copia si ya la tiene. |
 | **Regla 59G-9.070, F.A.C.** (sanciones administrativas) | `flrules.org` devuelve HTTP 403 a descargas automáticas. El host permitido `www.flrules.org` redirige al que rechaza. | La escala concreta de sanciones por tipo de infracción. Las sanciones del *estatuto* sí están verificadas (§ 409.913(16)); lo que falta es el detalle de la regla. |
 | **Regla 59G-1.010, F.A.C.** (necesidad médica) | No descargada. La política §4.2.4 la cita como la definición aplicable. | El criterio de alta por pérdida de necesidad médica. |
 | **Molina Healthcare of Florida** — QRG y Clinical Policy 482 | No disponibles en esta sesión. | Todo requisito específico de Molina. **No afirmar ninguno** sin el documento delante. |
